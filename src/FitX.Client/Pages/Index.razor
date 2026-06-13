@@ -1,0 +1,32 @@
+@page "/"
+@layout MainLayout
+@inject NavigationManager Nav
+@inject AuthService AuthSvc
+@inject AuthenticationStateProvider AuthState
+
+<div class="route-loader">
+    <div class="loader-pulse"></div>
+    <p>Routing…</p>
+</div>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthState.GetAuthenticationStateAsync();
+        if (state.User.Identity?.IsAuthenticated != true)
+        {
+            Nav.NavigateTo("login", true);
+            return;
+        }
+
+        var user = await AuthSvc.GetCurrentUserAsync();
+        var target = user?.Role switch
+        {
+            "SuperAdmin" => "superadmin/dashboard",
+            "Admin" => "admin/dashboard",
+            "Coach" => "coach/dashboard",
+            _ => "trainee/dashboard"
+        };
+        Nav.NavigateTo(target);
+    }
+}

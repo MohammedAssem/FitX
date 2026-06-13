@@ -1,0 +1,99 @@
+@namespace FitX.Client.Components
+@*
+    SVG donut chart used in the Segmentation zone.
+    No JS, no library. Calculates arc paths via trig and renders each
+    slice as a stroked circle segment so animations / hovers are CSS only.
+*@
+
+<div class="donut @CssClass">
+    @if (Slices.Count == 0 || Slices.All(s => s.Count == 0))
+    {
+        <div class="donut-empty">
+            <Icon Name="donut_large" />
+            <p class="muted small">@L["NoData"]</p>
+        </div>
+    }
+    else
+    {
+        <svg viewBox="0 0 @Size @Size" class="donut-svg" role="img" aria-label="@AriaLabel">
+            @{
+                double cx = Size / 2.0;
+                double cy = Size / 2.0;
+                double r = (Size / 2.0) - StrokeWidth;
+                double circumference = 2 * Math.PI * r;
+                double total = Math.Max(1, Slices.Sum(s => s.Count));
+                double cumulative = 0;
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+            }
+            <circle cx="@cx.ToString("0.##", inv)" cy="@cy.ToString("0.##", inv)" r="@r.ToString("0.##", inv)"
+                    fill="none" stroke="var(--surface-container-highest)" stroke-width="@StrokeWidth" />
+            @for (var i = 0; i < Slices.Count; i++)
+            {
+                var slice = Slices[i];
+                if (slice.Count == 0) continue;
+                var sliceLen = (slice.Count / total) * circumference;
+                var offset = -cumulative;
+                cumulative += sliceLen;
+                var color = ColorFor(i);
+                <circle cx="@cx.ToString("0.##", inv)" cy="@cy.ToString("0.##", inv)" r="@r.ToString("0.##", inv)"
+                        fill="none" stroke="@color" stroke-width="@StrokeWidth"
+                        stroke-dasharray="@sliceLen.ToString("0.##", inv) @circumference.ToString("0.##", inv)"
+                        stroke-dashoffset="@offset.ToString("0.##", inv)"
+                        transform="rotate(-90 @cx.ToString("0.##", inv) @cy.ToString("0.##", inv))"
+                        class="donut-slice" />
+            }
+            @* Razor reserves the bare text tag, so emit raw SVG via MarkupString. *@
+            @((MarkupString)$"<text x='{cx.ToString("0.##", inv)}' y='{(cy - 4).ToString("0.##", inv)}' class='donut-total' text-anchor='middle'>{TotalCount}</text>")
+            @((MarkupString)$"<text x='{cx.ToString("0.##", inv)}' y='{(cy + 14).ToString("0.##", inv)}' class='donut-total-label' text-anchor='middle'>{System.Net.WebUtility.HtmlEncode(CenterLabel)}</text>")
+        </svg>
+
+        <div class="donut-legend">
+            @for (var i = 0; i < Slices.Count; i++)
+            {
+                var s = Slices[i];
+                if (s.Count == 0) continue;
+                var pct = (int)Math.Round(s.Count * 100.0 / Math.Max(1, Slices.Sum(x => x.Count)));
+                <div class="legend-row">
+                    <span class="dot" style="background:@ColorFor(i)"></span>
+                    <span class="legend-label">@s.Label</span>
+                    <span class="legend-val">@s.Count <small>(@pct%)</small></span>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public List<SegmentSliceModel> Slices { get; set; } = new();
+    [Parameter] public int Size { get; set; } = 140;
+    [Parameter] public int StrokeWidth { get; set; } = 22;
+    [Parameter] public string CenterLabel { get; set; } = "TOTAL";
+    [Parameter] public string CssClass { get; set; } = "";
+    [Parameter] public string AriaLabel { get; set; } = "Donut chart";
+
+    [Inject] public IStringLocalizer<SharedResources> L { get; set; } = default!;
+
+    /// <summary>Sum of every slice's <c>Count</c>. Exposed so the centre label stays in sync.</summary>
+    private int TotalCount => Slices.Sum(s => s.Count);
+
+    /// <summary>
+    /// Categorical palette tuned for the FitX brand reds and Material-3-ish chroma.
+    /// First slot is always the brand primary so the dominant slice reads as
+    /// "brand colour" automatically.
+    /// </summary>
+    private static readonly string[] Palette =
+    {
+        "var(--primary)",
+        "#4C9AFF",
+        "#36B37E",
+        "#FF991F",
+        "#9F7AEA",
+        "#FF5630",
+        "#00B8D9",
+        "#6554C0",
+        "#8FBC8F",
+        "#D97706"
+    };
+
+    private string ColorFor(int i) => Palette[i % Palette.Length];
+}

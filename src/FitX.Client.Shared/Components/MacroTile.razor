@@ -1,0 +1,26 @@
+@*
+    Small "X / Y unit" tile used in the trainee diet page macro grid.
+    Shows the consumed vs goal amount with a slim progress bar.
+*@
+<div class="macro">
+    <p class="label-caps">@Label</p>
+    <h3>
+        @(Eaten?.ToString("0.#") ?? "0") <small>@Unit</small>
+    </h3>
+    <p class="muted small">/ @(Goal?.ToString("0.#") ?? "—") @Unit</p>
+    <div class="macro-bar">
+        <div class="macro-bar-fill" style="width:@Percent%"></div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public decimal? Eaten { get; set; }
+    [Parameter] public decimal? Goal { get; set; }
+    [Parameter] public string Unit { get; set; } = "g";
+
+    private int Percent =>
+        Goal is null or 0
+            ? 0
+            : Math.Clamp((int)Math.Round((double)((Eaten ?? 0) * 100 / Goal.Value)), 0, 100);
+}

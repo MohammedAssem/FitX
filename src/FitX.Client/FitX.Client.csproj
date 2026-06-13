@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <BlazorWebAssemblyLoadAllGlobalizationData>true</BlazorWebAssemblyLoadAllGlobalizationData>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Dev-server only; the runtime NuGet packages are pulled transitively
+         through the FitX.Client.Shared RCL so we don't redeclare them here. -->
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="8.0.10" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- All non-portal-specific code (Auth, Services, Components, Models,
+         Resources, CSS, icons) lives in the shared RCL. -->
+    <ProjectReference Include="..\FitX.Client.Shared\FitX.Client.Shared.csproj" />
+  </ItemGroup>
+</Project>

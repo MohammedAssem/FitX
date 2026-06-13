@@ -1,0 +1,27 @@
+@page "/"
+@inject AuthService AuthSvc
+@inject NavigationManager Nav
+
+@*
+    Admin portal landing. Once authenticated we drop the user onto the
+    dashboard appropriate to their role. Otherwise the router's
+    AuthorizeRouteView pipeline kicks them to /login via RedirectToLogin.
+*@
+<div class="app-loader">
+    <div class="loader-pulse"></div>
+    <p>Loading…</p>
+</div>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        var user = await AuthSvc.GetCurrentUserAsync();
+        var target = user?.Role switch
+        {
+            "SuperAdmin" => "/superadmin/dashboard",
+            "Admin"      => "/admin/dashboard",
+            _            => "/login"
+        };
+        Nav.NavigateTo(target, forceLoad: false, replace: true);
+    }
+}

@@ -1,0 +1,95 @@
+@page "/trainee/profile"
+@attribute [Authorize(Roles = "Trainee")]
+@inject AuthService AuthSvc
+@inject UploadClient UploadApi
+@inject UsersClient UsersApi
+@inject Blazored.LocalStorage.ILocalStorageService LocalStorage
+@inject ToastService Toasts
+@inject IStringLocalizer<SharedResources> L
+
+<div class="page">
+    <header class="page-head"><h1 class="page-title">@L["Profile"]</h1></header>
+
+    <section class="glass-card profile-hero profile-photo-upload">
+        <div class="profile-avatar-large">
+            @if (!string.IsNullOrEmpty(_user?.ProfileImageUrl))
+            {
+                <img src="@_user.ProfileImageUrl" alt="@_user.FullName" />
+            }
+            else
+            {
+                @Initials
+            }
+        </div>
+        <h2>@(_user?.FullName ?? L["Welcome"])</h2>
+        <p class="muted">@(_user?.Email ?? _user?.PhoneNumber)</p>
+        <p class="label-caps">@(_user?.Role)</p>
+
+        <div class="logo-actions" style="flex-direction: row; align-items: center;">
+            <InputFile OnChange="OnPhotoSelected" accept="image/*" id="profile-photo-file" class="hidden-file" />
+            <label for="profile-photo-file" class="btn btn-outline small">
+                <Icon Name="photo_camera" />
+                @(_uploading ? L["Loading"] : "Change Photo")
+            </label>
+            @if (!string.IsNullOrEmpty(_user?.ProfileImageUrl))
+            {
+                <button class="btn btn-ghost small" @onclick="RemovePhoto" disabled="@_uploading">Remove</button>
+            }
+        </div>
+    </section>
+
+    <section class="glass-card">
+        <h3>@L["Account"]</h3>
+        <div class="kv"><span>@L["EmailOrPhone"]</span><span>@(_user?.Email ?? _user?.PhoneNumber ?? "—")</span></div>
+        <div class="kv"><span>@L["Gym"]</span><span>@(_user?.GymName ?? _user?.GymId.ToString() ?? "—")</span></div>
+    </section>
+</div>
+
+@code {
+    private UserInfo? _user;
+    private bool _uploading;
+
+    private string Initials => string.IsNullOrWhiteSpace(_user?.FullName)
+        ? "?"
+        : string.Concat(_user!.FullName.Split(' ').Take(2).Select(p => p[0])).ToUpper();
+
+    protected override async Task OnInitializedAsync() => _user = await AuthSvc.GetCurrentUserAsync();
+
+    private async Task OnPhotoSelected(InputFileChangeEventArgs e)
+    {
+        if (_user == null) return;
+        var file = e.File;
+        if (file == null) return;
+        if (file.Size > 5 * 1024 * 1024) { Toasts.Error("File too large (max 5 MB)"); return; }
+
+        _uploading = true;
+        try
+        {
+            await using var stream = file.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024);
+            var url = await UploadApi.UploadImageAsync(stream, file.Name, folder: "users");
+            await UsersApi.UpdatePhotoAsync(_user.Id, url);
+
+            // Update cached user info so the navbar avatar refreshes immediately.
+            _user.ProfileImageUrl = url;
+            await LocalStorage.SetItemAsync("fitx.user", _user);
+            Toasts.Success("Profile photo updated");
+        }
+        catch (Exception ex) { Toasts.Error("Upload failed: " + ex.Message); }
+        _uploading = false;
+    }
+
+    private async Task RemovePhoto()
+    {
+        if (_user == null) return;
+        _uploading = true;
+        try
+        {
+            await UsersApi.UpdatePhotoAsync(_user.Id, null);
+            _user.ProfileImageUrl = null;
+            await LocalStorage.SetItemAsync("fitx.user", _user);
+            Toasts.Info("Profile photo removed");
+        }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+        _uploading = false;
+    }
+}

@@ -1,0 +1,51 @@
+@inherits LayoutComponentBase
+@using FitX.Client.Components
+@using FitX.Client.Layout
+@using FitX.Client.Realtime
+@inject RealtimeService Realtime
+@inject ToastService Toasts
+
+<div class="app-shell">
+    <AuthorizeView>
+        <Authorized Context="auth">
+            @{
+                // Kick off the SignalR connection as soon as the user is authenticated.
+                // StartAsync is idempotent + best-effort; safe to invoke per re-render.
+                _ = Realtime.StartAsync();
+            }
+            <Sidebar />
+            <div class="app-main">
+                <Navbar />
+                <main class="app-content">
+                    @Body
+                </main>
+            </div>
+        </Authorized>
+        <NotAuthorized>
+            <main class="auth-shell">
+                @Body
+            </main>
+        </NotAuthorized>
+    </AuthorizeView>
+
+    <ToastContainer />
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        // App-wide toast on incoming notifications (Stage 10 surface).
+        // Page-specific subscriptions (refetch, badge bump, etc.) happen on each page.
+        Realtime.Notification += n =>
+        {
+            switch ((n.Severity ?? "info").ToLowerInvariant())
+            {
+                case "success": Toasts.Success($"{n.Title} — {n.Body}"); break;
+                case "warning": Toasts.Warning($"{n.Title} — {n.Body}"); break;
+                case "error":   Toasts.Error  ($"{n.Title} — {n.Body}"); break;
+                default:        Toasts.Info   ($"{n.Title} — {n.Body}"); break;
+            }
+            InvokeAsync(StateHasChanged);
+        };
+    }
+}

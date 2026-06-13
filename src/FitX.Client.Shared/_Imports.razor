@@ -1,0 +1,23 @@
+@using System.Net.Http
+@using System.Net.Http.Json
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.JSInterop
+@using Microsoft.Extensions.Localization
+@*
+    Namespaces left as `FitX.Client.*` so that downstream consumers
+    (FitX.Client + FitX.Admin) can keep using @using FitX.Client.Components etc.
+    The C# types live here now; their namespace strings did not change.
+*@
+@using FitX.Client
+@using FitX.Client.Auth
+@using FitX.Client.Components
+@using FitX.Client.Layout
+@using FitX.Client.Localization
+@using FitX.Client.Models
+@using FitX.Client.Resources
+@using FitX.Client.Services

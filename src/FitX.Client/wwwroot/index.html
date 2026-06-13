@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" class="dark" translate="no">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!--
+        Disable Chrome / Edge / Safari auto-translate.
+        Google Translate mutates text nodes in place, which collides with Blazor's
+        DOM diff/patch (same issue React/Vue have). Symptom: random JS errors from
+        google.com/js/th/...js and the UI failing to update after re-render.
+        We provide our own EN/AR localization via .resx files, so machine translation
+        of the chrome is never desirable here.
+    -->
+    <meta name="google" content="notranslate" />
+    <title>FitX — Performance Protocol</title>
+    <base href="/" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23bb152c'/%3E%3Ctext x='50%25' y='58%25' text-anchor='middle' font-family='Inter,sans-serif' font-weight='800' font-size='34' fill='white'%3EFX%3C/text%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;800&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+    <!--
+        Font Awesome 6 Free. Primary icon set. Loaded AFTER Material Symbols so
+        rules with equal specificity ("Font Awesome 6 Free" font-family) win
+        the cascade for any element that carries both class names.
+        The <Icon> Razor component decides which class set to emit per name —
+        see Components/Icon.razor for the mapping.
+    -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link href="_content/FitX.Client.Shared/css/app.css" rel="stylesheet" />
+
+    <!-- PWA (Stage 8) -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#bb152c" />
+    <!-- mobile-web-app-capable is the modern (cross-browser) name; apple-…-capable is the
+         legacy Safari-only equivalent. We keep both so older iOS Safari still works while
+         Chrome/Edge stop logging the deprecation warning. -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="FitX" />
+    <link rel="apple-touch-icon" href="_content/FitX.Client.Shared/icons/icon-192.svg" />
+</head>
+<body class="notranslate" translate="no">
+    <div id="app">
+        <div class="app-loader">
+            <div class="loader-pulse"></div>
+            <p>Loading FitX…</p>
+        </div>
+    </div>
+
+    <!-- PWA chrome: hidden by default; pwa.js flips `hidden` based on browser events. -->
+    <button id="fitx-install-btn" class="pwa-install-btn" hidden
+            onclick="window.fitxInstall && window.fitxInstall()" type="button"
+            aria-label="Install FitX">
+        <span class="material-symbols-outlined">install_desktop</span>
+        <span>Install FitX</span>
+    </button>
+
+    <div id="fitx-update-banner" class="pwa-update-banner" hidden role="status">
+        <span class="material-symbols-outlined">system_update</span>
+        <span>A new version of FitX is ready.</span>
+        <button type="button" onclick="window.fitxApplyUpdate && window.fitxApplyUpdate()">Refresh</button>
+    </div>
+
+    <div id="blazor-error-ui">
+        An unhandled error has occurred.
+        <a href="" class="reload">Reload</a>
+        <a class="dismiss">🗙</a>
+    </div>
+
+    <script src="_framework/blazor.webassembly.js"></script>
+    <script src="_content/FitX.Client.Shared/js/pwa.js" defer></script>
+</body>
+</html>

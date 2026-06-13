@@ -1,0 +1,11 @@
+@page "/admin/coaches"
+@attribute [Authorize(Roles = "Admin,SuperAdmin")]
+
+<div class="page">
+    <header class="page-head"><h1 class="page-title">Coaches</h1></header>
+    <p class="muted">Manage coaches, schedules &amp; assignments.</p>
+    <div class="empty-state glass-card">
+        <Icon Name="sports" />
+        <p>List view will populate from <code>/api/users?role=Coach</code>.</p>
+    </div>
+</div>

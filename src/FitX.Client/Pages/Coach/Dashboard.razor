@@ -1,0 +1,51 @@
+@page "/coach/dashboard"
+@attribute [Authorize(Roles = "Coach")]
+@inject AuthService AuthSvc
+
+<div class="page">
+    <header class="page-head">
+        <div>
+            <p class="label-caps muted">COACH DASHBOARD</p>
+            <h1 class="page-title">Welcome back,<br/>@(_user?.FullName ?? "Coach")</h1>
+            <p class="muted">You have 12 active sessions scheduled for today.</p>
+        </div>
+    </header>
+
+    <section class="stats-grid">
+        <DashboardCard Label="TOTAL PLAYERS" Value="148" Trend="+12% this month" TrendDirection="DashboardCard.TrendDir.Up" />
+        <DashboardCard Label="ACTIVE NOW" Value="24" />
+        <DashboardCard Label="EXPIRED SUB" Value="7" Trend="Requires follow-up" TrendDirection="DashboardCard.TrendDir.Down" />
+        <DashboardCard Label="NEW REQUESTS" Value="5" Trend="Pending approval" />
+    </section>
+
+    <section class="quick-actions">
+        <h3>Quick Actions</h3>
+        <a href="coach/players" class="quick-action-card primary">
+            <span>Add Player</span>
+            <Icon Name="person_add" />
+        </a>
+        <a href="coach/templates" class="quick-action-card">
+            <span>Create Template</span>
+            <Icon Name="post_add" />
+        </a>
+        <a href="#" class="quick-action-card">
+            <span>Broadcast</span>
+            <Icon Name="campaign" />
+        </a>
+    </section>
+
+    <section>
+        <div class="section-head">
+            <h3>Recent Activity</h3>
+            <a href="#" class="link">VIEW ALL</a>
+        </div>
+        <ActivityRow Name="Alex Rivera" Action="Completed: Hypertrophy Upper A" Tag="TODAY" />
+        <ActivityRow Name="Sarah Chen" Action="Completed: PR Day - Deadlift" Tag="2H AGO" />
+        <ActivityRow Name="James Wilson" Action="Completed: Metabolic Conditioning" Tag="5H AGO" />
+    </section>
+</div>
+
+@code {
+    private UserInfo? _user;
+    protected override async Task OnInitializedAsync() => _user = await AuthSvc.GetCurrentUserAsync();
+}

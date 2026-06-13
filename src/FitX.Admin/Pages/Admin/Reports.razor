@@ -1,0 +1,10 @@
+@page "/admin/reports"
+@attribute [Authorize(Roles = "Admin,SuperAdmin")]
+
+<div class="page">
+    <header class="page-head"><h1 class="page-title">Reports</h1></header>
+    <div class="empty-state glass-card">
+        <Icon Name="analytics" />
+        <p>Revenue, retention, and adherence reports.</p>
+    </div>
+</div>

@@ -1,0 +1,43 @@
+@page "/admin/dashboard"
+@attribute [Authorize(Roles = "Admin,SuperAdmin")]
+
+<div class="page">
+    <header class="page-head">
+        <div>
+            <p class="label-caps muted">ADMIN DASHBOARD</p>
+            <h1 class="page-title">Gym Health</h1>
+        </div>
+    </header>
+
+    <section class="stats-row">
+        <DashboardCard Label="MONTHLY REVENUE" Value="$124,500" Icon="payments" Trend="+12%" TrendDirection="DashboardCard.TrendDir.Up" CssClass="primary" />
+        <DashboardCard Label="NEW SUBSCRIPTIONS" Value="842" Icon="person_add" Trend="+8.4%" TrendDirection="DashboardCard.TrendDir.Up" />
+        <DashboardCard Label="ACTIVE MEMBERSHIPS" Value="4,129" Icon="verified" Trend="-0.2%" TrendDirection="DashboardCard.TrendDir.Down" />
+    </section>
+
+    <section class="glass-card">
+        <div class="section-head">
+            <h3>Gym Footfall</h3>
+            <select class="field-input plain inline">
+                <option>LAST 7 DAYS</option>
+                <option>LAST 30 DAYS</option>
+            </select>
+        </div>
+        <div class="bar-chart">
+            <div class="bar"><span style="height:50%"></span><label>MON</label></div>
+            <div class="bar"><span style="height:42%"></span><label>TUE</label></div>
+            <div class="bar"><span style="height:95%" class="peak"></span><label>WED</label></div>
+            <div class="bar"><span style="height:55%"></span><label>THU</label></div>
+            <div class="bar"><span style="height:75%"></span><label>FRI</label></div>
+            <div class="bar"><span style="height:60%"></span><label>SAT</label></div>
+            <div class="bar"><span style="height:38%"></span><label>SUN</label></div>
+        </div>
+    </section>
+
+    <section class="glass-card">
+        <div class="section-head"><h3 class="warning"><Icon Name="warning" /> Priority Alerts</h3></div>
+        <AlertRow Title="EXPIRED: ALEX R." Sub="Due 2 days ago" />
+        <AlertRow Title="EXPIRED: SARAH J." Sub="Due today" />
+        <AlertRow Title="EXPIRED: MIKE D." Sub="Due today" />
+    </section>
+</div>

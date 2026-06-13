@@ -1,0 +1,144 @@
+@*
+    Generic single-select dropdown.
+    Replaces native <select> so the dropdown popup is rendered by Blazor (themed)
+    instead of by the OS (white, unstyled).
+
+    Usage:
+        <DropdownSelect TValue="long"
+                        Value="_form.PlanId"
+                        ValueChanged="v => { _form.PlanId = v; OnFormPlanChanged(); }"
+                        Options="_plans.Select(p => new DropdownOption<long>(p.Id, p.Title)).ToList()"
+                        Placeholder="@L["SelectDots"]"
+                        Icon="fitness_center"
+                        Searchable="true" />
+*@
+@typeparam TValue
+@implements IDisposable
+
+<div class="dd @(_open ? "is-open" : "") @(CssClass ?? "")" @ref="_root">
+    <button type="button" class="dd-button" @onclick="Toggle" disabled="@Disabled" @attributes="@ExtraAttributes">
+        @if (!string.IsNullOrEmpty(Icon))
+        {
+            <Icon Name="@Icon" Class="dd-icon" />
+        }
+        <span class="dd-label @(SelectedLabel == null ? "is-placeholder" : "")">
+            @(SelectedLabel ?? Placeholder ?? " ")
+        </span>
+        <Icon Name="expand_more" Class="dd-chevron" />
+    </button>
+
+    @if (_open)
+    {
+        <div class="dd-backdrop" @onclick="Close"></div>
+        <div class="dd-panel" role="listbox">
+            @if (Searchable)
+            {
+                <div class="dd-search">
+                    <Icon Name="search" />
+                    <input @bind="_search" @bind:event="oninput" placeholder="@(SearchPlaceholder ?? "Search…")" autofocus />
+                    @if (!string.IsNullOrEmpty(_search))
+                    {
+                        <button type="button" class="icon-btn small" @onclick="ClearSearch" tabindex="-1">
+                            <Icon Name="close" />
+                        </button>
+                    }
+                </div>
+            }
+            <ul class="dd-list">
+                @if (AllowClear && Value is not null)
+                {
+                    <li class="dd-clear" @onclick="() => SelectAsync(default)">
+                        <Icon Name="close" />
+                        <span>@(ClearLabel ?? "Clear")</span>
+                    </li>
+                }
+                @{ var filtered = FilteredOptions.ToList(); }
+                @if (filtered.Count == 0)
+                {
+                    <li class="dd-empty">@(EmptyLabel ?? "No results")</li>
+                }
+                else
+                {
+                    @foreach (var opt in filtered)
+                    {
+                        var isSelected = IsSelected(opt.Value);
+                        <li role="option" aria-selected="@isSelected"
+                            class="@(isSelected ? "selected" : "") @(opt.Disabled ? "disabled" : "")"
+                            @onclick="() => { if (!opt.Disabled) { _ = SelectAsync(opt.Value); } }">
+                            @if (!string.IsNullOrEmpty(opt.Icon))
+                            {
+                                <Icon Name="@opt.Icon" Class="dd-opt-icon" />
+                            }
+                            <span class="dd-opt-label">@opt.Label</span>
+                            @if (!string.IsNullOrEmpty(opt.SubLabel))
+                            {
+                                <span class="dd-opt-sub">@opt.SubLabel</span>
+                            }
+                            @if (isSelected)
+                            {
+                                <Icon Name="check" Class="dd-check" />
+                            }
+                        </li>
+                    }
+                }
+            </ul>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public TValue? Value { get; set; }
+    [Parameter] public EventCallback<TValue?> ValueChanged { get; set; }
+
+    [Parameter, EditorRequired] public IReadOnlyList<DropdownOption<TValue>> Options { get; set; } = new List<DropdownOption<TValue>>();
+
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public bool Searchable { get; set; }
+    [Parameter] public string? SearchPlaceholder { get; set; }
+    [Parameter] public string? EmptyLabel { get; set; }
+    [Parameter] public string? CssClass { get; set; }
+
+    [Parameter] public bool AllowClear { get; set; }
+    [Parameter] public string? ClearLabel { get; set; }
+
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>Pass-through HTML attributes (e.g. <c>id</c>, <c>aria-*</c>) on the trigger button.</summary>
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? ExtraAttributes { get; set; }
+
+    private bool _open;
+    private string _search = "";
+    private ElementReference _root;
+
+    private string? SelectedLabel => Options.FirstOrDefault(o => IsSelected(o.Value))?.Label;
+
+    private bool IsSelected(TValue? candidate) =>
+        Value is not null && candidate is not null && EqualityComparer<TValue>.Default.Equals(Value, candidate);
+
+    private IEnumerable<DropdownOption<TValue>> FilteredOptions
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(_search)) return Options;
+            var needle = _search.Trim();
+            return Options.Where(o =>
+                (o.Label?.Contains(needle, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (o.SubLabel?.Contains(needle, StringComparison.OrdinalIgnoreCase) ?? false));
+        }
+    }
+
+    private void Toggle() { if (!Disabled) _open = !_open; if (!_open) _search = ""; }
+    private void Close() { _open = false; _search = ""; }
+    private void ClearSearch() => _search = "";
+
+    private async Task SelectAsync(TValue? value)
+    {
+        Value = value;
+        _open = false;
+        _search = "";
+        await ValueChanged.InvokeAsync(value);
+    }
+
+    public void Dispose() { /* nothing to release; reserved for future @ref-based handlers */ }
+}

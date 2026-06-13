@@ -1,0 +1,5 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "_comment": "FitX.Client is HOSTED by FitX.Api. Do not launch this project directly. Set FitX.Api as the startup project.",
+  "profiles": {}
+}

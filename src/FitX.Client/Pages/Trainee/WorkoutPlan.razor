@@ -1,0 +1,280 @@
+@page "/trainee/workout"
+@page "/trainee/workout/{dayId:long}"
+@attribute [Authorize(Roles = "Trainee")]
+@inject WorkoutClient Workouts
+@inject ToastService Toasts
+@inject IStringLocalizer<SharedResources> L
+
+<div class="page">
+    <header class="page-head">
+        <a href="trainee/dashboard" class="icon-btn"><Icon Name="arrow_back" /></a>
+        <div>
+            <h1 class="page-title">@(_day?.DayName ?? L["TodayWorkout"])</h1>
+            <p class="muted">
+                @if (!string.IsNullOrEmpty(_day?.PlanTitle)) { @_day.PlanTitle <text> · </text> }
+                @string.Format(L["OfCompleted"], CompletedSetsCount, TotalSetsCount)
+            </p>
+        </div>
+    </header>
+
+    @if (!_dayPickerHidden && _availableDays is { Count: > 1 })
+    {
+        <div class="day-picker glass-card">
+            <Icon Name="today" />
+            <DropdownSelect TValue="long"
+                            Value="_selectedDayId"
+                            ValueChanged="OnDayPicked"
+                            Options="DayOptions"
+                            Searchable="@(_availableDays.Count > 8)" />
+        </div>
+    }
+
+    <section class="goal-card glass-card">
+        <div class="goal-head">
+            <div>
+                <p class="label-caps">@L["CurrentProgress"]</p>
+                <h2>@string.Format(L["OfCompleted"], CompletedSetsCount, TotalSetsCount)</h2>
+            </div>
+            <div class="goal-percent">@Percent%</div>
+        </div>
+        <ProgressBar Percent="@Percent" />
+    </section>
+
+    @if (_loading)
+    {
+        <section class="exercise-list">
+            @for (var i = 0; i < 3; i++)
+            {
+                <article class="trainee-card glass-card">
+                    <header class="tc-head">
+                        <SkeletonBlock Width="72px" Height="72px" Rounded="lg" />
+                        <div style="flex:1; display:flex; flex-direction:column; gap:6px;">
+                            <SkeletonBlock Width="55%" Height="18px" />
+                            <SkeletonBlock Width="35%" Height="11px" />
+                        </div>
+                        <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-end;">
+                            <SkeletonBlock Width="56px" Height="22px" />
+                            <SkeletonBlock Width="40px" Height="10px" />
+                        </div>
+                    </header>
+                    <div class="set-table">
+                        @for (var r = 0; r < 4; r++)
+                        {
+                            <div class="set-row" style="border-bottom: 1px solid var(--outline-variant);">
+                                <SkeletonBlock Width="28px" Height="28px" Rounded="circle" />
+                                <SkeletonBlock Width="80%" Height="14px" />
+                                <SkeletonBlock Width="80%" Height="14px" />
+                                <SkeletonBlock Width="36px" Height="36px" Rounded="lg" />
+                            </div>
+                        }
+                    </div>
+                </article>
+            }
+        </section>
+    }
+    else if (_day?.Exercises is { Count: > 0 } exes)
+    {
+        <p class="muted small checkbox-hint">
+            <Icon Name="info" />
+            @L["CheckboxHint"]
+        </p>
+        <section class="exercise-list">
+            @foreach (var ex in exes)
+            {
+                var doneSets   = ex.Sets.Count(s => s.Completed);
+                var totalSets  = ex.Sets.Count;
+                var isStarted  = ex.Sets.Any(s => s.ActualWeight.HasValue || s.ActualReps.HasValue || s.Completed);
+                var isFinished = doneSets == totalSets && totalSets > 0;
+
+                <article class="trainee-card glass-card @(isFinished ? "done" : (isStarted ? "active" : ""))">
+                    <header class="tc-head">
+                        <div class="tc-cover">
+                            @if (!string.IsNullOrEmpty(ex.ExerciseImageUrl))
+                            {
+                                <img src="@ex.ExerciseImageUrl" alt="@ex.ExerciseName" />
+                            }
+                            else
+                            {
+                                <Icon Name="fitness_center" />
+                            }
+                            @if (isFinished)
+                            {
+                                <span class="badge-done">
+                                    <Icon Name="check_circle" />
+                                </span>
+                            }
+                        </div>
+                        <div class="tc-title">
+                            <h3>@ex.ExerciseName</h3>
+                            <p class="muted small">
+                                <Icon Name="layers" Class="inline-ic" /> @totalSets @L["SetsLower"]
+                                @if (ex.RestSeconds.HasValue)
+                                {
+                                    <span> · <Icon Name="timer" Class="inline-ic" /> @ex.RestSeconds<small>s</small> @L["Rest"]</span>
+                                }
+                            </p>
+                            @if (!string.IsNullOrEmpty(ex.Notes))
+                            {
+                                <p class="muted small note">"@ex.Notes"</p>
+                            }
+                        </div>
+                        <div class="tc-progress">
+                            <span class="big">@doneSets<small>/@totalSets</small></span>
+                            <span class="muted small">@L["Done"]</span>
+                        </div>
+                    </header>
+
+                    <div class="set-table">
+                        <div class="set-row head">
+                            <span class="col-num">#</span>
+                            <span class="col-target">
+                                <Icon Name="lock" Class="inline-ic" /> @L["TargetFromCoach"]
+                            </span>
+                            <span class="col-prev">@L["Previous"]</span>
+                            <span class="col-act">@L["DoneCol"]</span>
+                        </div>
+                        @for (var si = 0; si < ex.Sets.Count; si++)
+                        {
+                            var setIdx = si;
+                            var set = ex.Sets[setIdx];
+                            <div class="set-row @(set.Completed ? "done" : "")">
+                                <span class="col-num">@set.SetNumber</span>
+                                <span class="col-target">
+                                    <strong>@(set.TargetWeight?.ToString("0.##") ?? "—")</strong>
+                                    <small>@L["KgShort"] × @(set.TargetReps?.ToString() ?? "—")</small>
+                                </span>
+                                <span class="col-prev">
+                                    @if (set.PreviousWeight.HasValue || set.PreviousReps.HasValue)
+                                    {
+                                        <strong>@(set.PreviousWeight?.ToString("0.##") ?? "—")</strong>
+                                        <small>@L["KgShort"] × @(set.PreviousReps?.ToString() ?? "—")</small>
+                                    }
+                                    else
+                                    {
+                                        <small class="muted">@L["NoHistory"]</small>
+                                    }
+                                </span>
+                                <span class="col-act">
+                                    @{
+                                        var isSaving = _savingFor == (ex.Id, set.SetNumber);
+                                        var checkboxId = $"setdone-{ex.Id}-{set.SetNumber}";
+                                    }
+                                    <label class="set-check @(set.Completed ? "is-checked" : "") @(isSaving ? "is-saving" : "")"
+                                           for="@checkboxId"
+                                           title="@L["MarkDoneTooltip"]"
+                                           aria-label="@(set.Completed ? L["MarkSetUndone"] : L["MarkSetDone"])">
+                                        <input id="@checkboxId"
+                                               type="checkbox"
+                                               checked="@set.Completed"
+                                               disabled="@isSaving"
+                                               @onchange="() => CompleteSet(ex, setIdx)" />
+                                        <span class="set-check-box">
+                                            @if (isSaving)
+                                            {
+                                                <Icon Name="progress_activity" Class="spin" />
+                                            }
+                                            else
+                                            {
+                                                <Icon Name="check" />
+                                            }
+                                        </span>
+                                    </label>
+                                </span>
+                            </div>
+                        }
+                    </div>
+                </article>
+            }
+        </section>
+    }
+    else
+    {
+        <p class="muted">@L["NoAssignedWorkout"]</p>
+    }
+</div>
+
+@code {
+    [Parameter] public long? DayId { get; set; }
+
+    private bool _loading = true;
+    private const bool _dayPickerHidden = false;
+    private TraineeDayModel? _day;
+    private List<WorkoutDayListItemModel> _availableDays = new();
+    private long _selectedDayId;
+    private (long, int)? _savingFor;
+
+    private IReadOnlyList<DropdownOption<long>> DayOptions =>
+        _availableDays.Select(d => new DropdownOption<long>(d.Id, d.DayName, SubLabel: d.PlanTitle)).ToList();
+
+    private async Task OnDayPicked(long v) { _selectedDayId = v; await OnDayChanged(); }
+
+    private int CompletedSetsCount => _day?.Exercises.Sum(e => e.Sets.Count(s => s.Completed)) ?? 0;
+    private int TotalSetsCount => _day?.Exercises.Sum(e => e.Sets.Count) ?? 0;
+    private int Percent => TotalSetsCount == 0 ? 0 : (int)Math.Round(CompletedSetsCount * 100.0 / TotalSetsCount);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // Find all days assigned to this trainee, across their active plans.
+            var plans = await Workouts.GetAllAsync(pageSize: 50);
+            var dayLists = await Workouts.GetDaysAsync(pageSize: 200);
+            var allowedPlanIds = plans?.Items.Select(p => p.Id).ToHashSet() ?? new();
+            _availableDays = dayLists?.Items
+                .Where(d => allowedPlanIds.Contains(d.WorkoutPlanId))
+                .OrderBy(d => d.PlanTitle).ThenBy(d => d.SortOrder)
+                .ToList() ?? new();
+
+            // Pick day: parameter > first available
+            _selectedDayId = DayId ?? _availableDays.FirstOrDefault()?.Id ?? 0;
+            if (_selectedDayId > 0)
+                _day = await Workouts.GetTraineeDayAsync(_selectedDayId);
+        }
+        catch (Exception ex)
+        {
+            Toasts.Error(L["Loading"] + ": " + ex.Message);
+        }
+        _loading = false;
+    }
+
+    private async Task OnDayChanged()
+    {
+        if (_selectedDayId == 0) { _day = null; return; }
+        _loading = true;
+        try { _day = await Workouts.GetTraineeDayAsync(_selectedDayId); }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+        _loading = false;
+    }
+
+    /// <summary>
+    /// Toggle completion of a single set. The trainee can ONLY change the
+    /// <c>Completed</c> flag here — never the coach's prescribed weight/reps
+    /// (those live on <c>WorkoutExerciseSets</c> / <c>WorkoutExercises</c>
+    /// and the trainee API has no path to mutate them).
+    /// On completion we record the prescribed values as what was done so the
+    /// trainee's history table is consistent on the next session.
+    /// </summary>
+    private async Task CompleteSet(TraineeExerciseLineModel ex, int setIdx)
+    {
+        var set = ex.Sets[setIdx];
+        var willComplete = !set.Completed;
+        _savingFor = (ex.Id, set.SetNumber);
+        try
+        {
+            // Always record the coach's targets as the "actual" — the trainee
+            // is confirming "I did this set as prescribed".
+            var weight = willComplete ? set.TargetWeight : (decimal?)null;
+            var reps   = willComplete ? set.TargetReps   : (int?)null;
+
+            await Workouts.LogSetAsync(ex.Id, set.SetNumber, weight, reps, willComplete);
+
+            set.Completed = willComplete;
+            set.ActualWeight = weight;
+            set.ActualReps = reps;
+
+            Toasts.Success(willComplete ? L["SetLogged"] : L["SetReopened"]);
+        }
+        catch (Exception ex2) { Toasts.Error(ex2.Message); }
+        _savingFor = null;
+    }
+}

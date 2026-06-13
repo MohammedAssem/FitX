@@ -1,0 +1,540 @@
+@page "/assessment"
+@attribute [Authorize]
+@inject AssessmentClient AssessmentsApi
+@inject AiClient AiApi
+@inject NavigationManager Nav
+@inject ToastService Toasts
+@inject IStringLocalizer<SharedResources> L
+
+<div class="page assessment-page">
+    <header class="page-head">
+        <div>
+            <h1 class="page-title">@L["AssessmentTitle"]</h1>
+            <p class="muted">@L["AssessmentSub"]</p>
+        </div>
+    </header>
+
+    <div class="auth-card glass-card">
+        <Stepper Steps="_steps" Current="_step" Clickable="true" OnStepClick="GoTo" />
+
+        <EditForm Model="_form" OnValidSubmit="HandleStepSubmit" class="auth-form">
+            <DataAnnotationsValidator />
+
+            <div class="wizard-body">
+                @switch (_step)
+                {
+                    case 0:
+                        @* Body & basics *@
+                        <div class="grid-2">
+                            <div>
+                                <label class="field-label">@L["Age"]</label>
+                                <div class="field-input">
+                                    <Icon Name="cake" />
+                                    <InputNumber @bind-Value="_form.Age" min="10" max="120" />
+                                </div>
+                            </div>
+                            <div>
+                                <label class="field-label">@L["HeightCm"]</label>
+                                <div class="field-input">
+                                    <Icon Name="height" />
+                                    <InputNumber @bind-Value="_form.Height" step="0.1" />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="grid-2">
+                            <div>
+                                <label class="field-label">@L["CurrentWeightKg"]</label>
+                                <div class="field-input">
+                                    <Icon Name="monitor_weight" />
+                                    <InputNumber @bind-Value="_form.CurrentWeight" step="0.1" />
+                                </div>
+                            </div>
+                            <div>
+                                <label class="field-label">@L["TargetWeightKg"]</label>
+                                <div class="field-input">
+                                    <Icon Name="flag" />
+                                    <InputNumber @bind-Value="_form.TargetWeight" step="0.1" />
+                                </div>
+                            </div>
+                        </div>
+                        <label class="field-label">@L["Gender"]</label>
+                        <div class="gender-grid">
+                            @foreach (var g in _genders)
+                            {
+                                <button type="button"
+                                        class="choice-pill @(_form.Gender == g.Value ? "selected" : "")"
+                                        @onclick="() => _form.Gender = g.Value">
+                                    <Icon Name="@g.Icon" />
+                                    <span>@L[g.Key]</span>
+                                </button>
+                            }
+                        </div>
+                        break;
+
+                    case 1:
+                        @* Experience & goal *@
+                        <label class="field-label">@L["FitnessGoal"]</label>
+                        <div class="target-grid">
+                            @foreach (var g in _goals)
+                            {
+                                <button type="button"
+                                        class="choice-pill @(_form.FitnessGoal == g.Value ? "selected" : "")"
+                                        @onclick="() => _form.FitnessGoal = g.Value">
+                                    <Icon Name="@g.Icon" />
+                                    <span>@L[g.Key]</span>
+                                </button>
+                            }
+                        </div>
+
+                        <label class="field-label" style="margin-top:var(--space-md);">@L["ExperienceLevel"]</label>
+                        <div class="level-grid">
+                            @foreach (var lv in _levels)
+                            {
+                                <button type="button"
+                                        class="choice-pill @(_form.ExperienceLevel == lv.Value ? "selected" : "")"
+                                        @onclick="() => _form.ExperienceLevel = lv.Value">
+                                    <Icon Name="@lv.Icon" />
+                                    <span>@L[lv.Key]</span>
+                                </button>
+                            }
+                        </div>
+
+                        <label class="field-label" style="margin-top:var(--space-md);">@L["ActivityLevel"]</label>
+                        <div class="level-grid">
+                            @foreach (var lv in _activity)
+                            {
+                                <button type="button"
+                                        class="choice-pill @(_form.ActivityLevel == lv.Value ? "selected" : "")"
+                                        @onclick="() => _form.ActivityLevel = lv.Value">
+                                    <Icon Name="@lv.Icon" />
+                                    <span>@L[lv.Key]</span>
+                                </button>
+                            }
+                        </div>
+                        break;
+
+                    case 2:
+                        @* Training preferences *@
+                        <div class="grid-2">
+                            <div>
+                                <label class="field-label">@L["WorkoutDaysPerWeek"]</label>
+                                <div class="field-input">
+                                    <Icon Name="date_range" />
+                                    <InputNumber @bind-Value="_form.WorkoutDaysPerWeek" min="1" max="7" />
+                                </div>
+                            </div>
+                            <div>
+                                <label class="field-label">@L["WorkoutPlace"]</label>
+                                <div class="level-grid">
+                                    @foreach (var p in _places)
+                                    {
+                                        <button type="button"
+                                                class="choice-pill @(_form.WorkoutPlace == p.Value ? "selected" : "")"
+                                                @onclick="() => _form.WorkoutPlace = p.Value">
+                                            <Icon Name="@p.Icon" />
+                                            <span>@L[p.Key]</span>
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        <label class="field-label" style="margin-top:var(--space-md);">
+                            <InputCheckbox @bind-Value="_form.HasEquipment" /> @L["HasEquipment"]
+                        </label>
+                        @if (_form.HasEquipment)
+                        {
+                            <div class="field-input">
+                                <Icon Name="build" />
+                                <InputText @bind-Value="_form.EquipmentDetails" placeholder="@L["EquipmentDetailsPh"]" />
+                            </div>
+                        }
+                        break;
+
+                    case 3:
+                        @* Health & lifestyle *@
+                        <label class="field-label">
+                            <InputCheckbox @bind-Value="_form.HasInjuries" /> @L["HasInjuries"]
+                        </label>
+                        @if (_form.HasInjuries)
+                        {
+                            <div class="field-input">
+                                <Icon Name="medical_services" />
+                                <InputText @bind-Value="_form.InjuryDetails" placeholder="@L["InjuryDetailsPh"]" />
+                            </div>
+                        }
+
+                        <div class="grid-2">
+                            <div>
+                                <label class="field-label">@L["DietType"]</label>
+                                <div class="field-input">
+                                    <Icon Name="restaurant" />
+                                    <InputText @bind-Value="_form.DietType" placeholder="@L["DietTypePh"]" />
+                                </div>
+                            </div>
+                            <div>
+                                <label class="field-label">@L["SleepHours"]</label>
+                                <div class="field-input">
+                                    <Icon Name="bedtime" />
+                                    <InputNumber @bind-Value="_form.SleepHours" step="0.25" min="0" max="24" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <label class="field-label" style="margin-top:var(--space-md);">@L["AssessmentNotes"]</label>
+                        <div class="field-input">
+                            <Icon Name="notes" />
+                            <InputTextArea @bind-Value="_form.Notes" rows="3" placeholder="@L["AssessmentNotesPh"]" />
+                        </div>
+                        break;
+                }
+
+                @if (!string.IsNullOrEmpty(_error))
+                {
+                    <div class="auth-error">@_error</div>
+                }
+            </div>
+
+            <div class="wizard-actions">
+                @if (_step > 0)
+                {
+                    <button type="button" class="btn btn-outline" @onclick="Back" disabled="@_loading">
+                        <Icon Name="arrow_back" /> @L["Back"]
+                    </button>
+                }
+                else
+                {
+                    <span class="spacer"></span>
+                }
+                <span class="spacer"></span>
+                @if (_isEdit)
+                {
+                    <a href="trainee/dashboard" class="btn btn-ghost">@L["SkipForNow"]</a>
+                }
+                <button type="submit" class="btn btn-primary" disabled="@_loading">
+                    @if (_loading)
+                    {
+                        @L["Loading"]
+                    }
+                    else if (_step < _steps.Count - 1)
+                    {
+                        @L["Next"]
+                        <Icon Name="arrow_forward" />
+                    }
+                    else
+                    {
+                        @(_isEdit ? L["SaveChanges"] : L["FinishAssessment"])
+                    }
+                </button>
+            </div>
+        </EditForm>
+    </div>
+</div>
+
+<Modal IsOpen="_aiModalOpen" Title="@L["AiPlanTitle"]" IsOpenChanged="(v) => { if (!_aiBusy) _aiModalOpen = v; }">
+    <ChildContent>
+        @if (_aiResult == null)
+        {
+            <p class="muted">@L["AiPlanIntro"]</p>
+
+            <label class="field-label" style="margin-top:var(--space-md);">@L["Budget"]</label>
+            <div class="level-grid">
+                @foreach (var b in _budgets)
+                {
+                    <button type="button"
+                            class="choice-pill @(_aiBudget == b.Value ? "selected" : "")"
+                            @onclick="() => _aiBudget = b.Value"
+                            disabled="@_aiBusy">
+                        <Icon Name="@b.Icon" />
+                        <span>@L[b.Key]</span>
+                    </button>
+                }
+            </div>
+
+            <label class="field-label" style="margin-top:var(--space-md);">@L["FoodType"]</label>
+            <div class="field-input">
+                <Icon Name="restaurant_menu" />
+                <InputText @bind-Value="_aiFoodType" placeholder="@L["FoodTypePh"]" disabled="@_aiBusy" />
+            </div>
+
+            @if (_aiBusy)
+            {
+                <p class="muted small" style="margin-top:var(--space-md);">
+                    <Icon Name="progress_activity" Class="spin" Style="vertical-align:-3px;" />
+                    @L["AiThinking"]
+                </p>
+            }
+            @if (!string.IsNullOrEmpty(_aiError))
+            {
+                <div class="auth-error" style="margin-top:var(--space-md);">@_aiError</div>
+            }
+        }
+        else
+        {
+            <div class="ai-result">
+                <h3>@L["AiPlanReady"]</h3>
+                <div class="ai-stats">
+                    <div class="stat"><span class="label">@L["Workout"]</span>
+                        <span class="value">@_aiResult.Workout?.DaysCount @L["DaysWk"]</span>
+                        <span class="muted small">@(_aiResult.Workout?.TotalExercises) @L["ExercisesLower"]</span>
+                    </div>
+                    <div class="stat"><span class="label">@L["DailyCalories"]</span>
+                        <span class="value">@_aiResult.Nutrition?.Targets.TdeeCalories</span>
+                        <span class="muted small">kcal</span>
+                    </div>
+                    <div class="stat"><span class="label">@L["BmrShort"]</span>
+                        <span class="value">@_aiResult.Nutrition?.Targets.Bmr</span>
+                    </div>
+                </div>
+                <div class="ai-macros">
+                    <span><strong>P</strong> @_aiResult.Nutrition?.Targets.ProteinGrams g</span>
+                    <span><strong>C</strong> @_aiResult.Nutrition?.Targets.CarbsGrams g</span>
+                    <span><strong>F</strong> @_aiResult.Nutrition?.Targets.FatGrams g</span>
+                    <span><strong>H₂O</strong> @_aiResult.Nutrition?.Targets.WaterLiters L</span>
+                </div>
+                <p class="muted small">@L["AiPlanGoodToGo"]</p>
+            </div>
+        }
+    </ChildContent>
+    <Footer>
+        @if (_aiResult == null)
+        {
+            <button class="btn btn-outline" @onclick="SkipAi" disabled="@_aiBusy">@L["SkipForNow"]</button>
+            <button class="btn btn-primary" @onclick="RunAiGeneration" disabled="@_aiBusy">
+                @(_aiBusy ? L["AiThinking"] : L["GenerateMyPlan"])
+            </button>
+        }
+        else
+        {
+            <button class="btn btn-primary" @onclick="GoToDashboard">@L["GoToDashboard"]</button>
+        }
+    </Footer>
+</Modal>
+
+@code {
+    private int _step;
+    private bool _loading;
+    private bool _isEdit;
+    private long? _existingId;
+    private string? _error;
+    private FormModel _form = new();
+    private List<StepperItem> _steps = null!;
+
+    private record Choice(string Key, string Value, string Icon);
+
+    private readonly List<Choice> _genders = new()
+    {
+        new("GenderMale",   "Male",            "male"),
+        new("GenderFemale", "Female",          "female"),
+        new("GenderOther",  "Other",           "transgender"),
+        new("GenderPNTS",   "PreferNotToSay",  "block")
+    };
+    private readonly List<Choice> _goals = new()
+    {
+        new("GoalBuildMuscle",  "Build Muscle",   "fitness_center"),
+        new("GoalLoseFat",      "Lose Fat",       "scale"),
+        new("GoalMaintain",     "Maintain",       "balance"),
+        new("GoalStrength",     "Strength",       "exercise"),
+        new("GoalEndurance",    "Endurance",      "directions_run"),
+        new("GoalMobility",     "Mobility",       "accessibility_new")
+    };
+    private readonly List<Choice> _levels = new()
+    {
+        new("Beginner",     "Beginner",     "looks_one"),
+        new("Intermediate", "Intermediate", "looks_two"),
+        new("Advanced",     "Advanced",     "looks_3"),
+        new("Pro",          "Pro",          "emoji_events")
+    };
+    private readonly List<Choice> _activity = new()
+    {
+        new("ActivityLow",    "Low",    "airline_seat_recline_extra"),
+        new("ActivityMedium", "Medium", "directions_walk"),
+        new("ActivityHigh",   "High",   "directions_run")
+    };
+    private readonly List<Choice> _places = new()
+    {
+        new("PlaceGym",     "Gym",     "fitness_center"),
+        new("PlaceHome",    "Home",    "home"),
+        new("PlaceOutdoor", "Outdoor", "park")
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        _steps = new()
+        {
+            new(L["AssessStepBody"],     "monitor_weight", L["AssessStepBodySub"]),
+            new(L["AssessStepGoal"],     "flag",           L["AssessStepGoalSub"]),
+            new(L["AssessStepTraining"], "fitness_center", L["AssessStepTrainingSub"]),
+            new(L["AssessStepHealth"],   "favorite",       L["AssessStepHealthSub"])
+        };
+
+        try
+        {
+            var pre = await AssessmentsApi.GetPrefillAsync();
+            if (pre != null)
+            {
+                _isEdit = pre.HasExistingAssessment;
+                _existingId = pre.ExistingAssessmentId;
+                _form.Age = pre.Age;
+                _form.Height = pre.Height;
+                _form.CurrentWeight = pre.CurrentWeight;
+                _form.TargetWeight = pre.TargetWeight;
+                _form.Gender = pre.Gender;
+                _form.FitnessGoal = pre.FitnessGoal;
+                _form.ExperienceLevel = pre.ExperienceLevel;
+                _form.WorkoutDaysPerWeek = pre.WorkoutDaysPerWeek ?? 3;
+                _form.WorkoutPlace = pre.WorkoutPlace ?? "Gym";
+                _form.HasEquipment = pre.HasEquipment ?? false;
+                _form.EquipmentDetails = pre.EquipmentDetails;
+                _form.HasInjuries = pre.HasInjuries ?? false;
+                _form.InjuryDetails = pre.InjuryDetails;
+                _form.DietType = pre.DietType;
+                _form.SleepHours = pre.SleepHours;
+                _form.ActivityLevel = pre.ActivityLevel ?? "Medium";
+                _form.Notes = pre.Notes;
+            }
+        }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+    }
+
+    private void GoTo(int idx) { if (idx >= 0 && idx <= _step) _step = idx; }
+    private void Back() { if (_step > 0) { _step--; _error = null; } }
+
+    private async Task HandleStepSubmit()
+    {
+        _error = null;
+
+        switch (_step)
+        {
+            case 2:
+                if (string.IsNullOrWhiteSpace(_form.WorkoutPlace)) { _error = L["PickWorkoutPlace"]; return; }
+                if (_form.WorkoutDaysPerWeek < 1 || _form.WorkoutDaysPerWeek > 7) { _error = L["DaysRangeError"]; return; }
+                break;
+            case 1:
+                if (string.IsNullOrWhiteSpace(_form.ActivityLevel)) { _error = L["PickActivity"]; return; }
+                break;
+        }
+
+        if (_step < _steps.Count - 1)
+        {
+            _step++;
+            return;
+        }
+
+        _loading = true;
+        try
+        {
+            var dto = new
+            {
+                _form.WorkoutDaysPerWeek,
+                _form.WorkoutPlace,
+                _form.HasEquipment,
+                _form.EquipmentDetails,
+                _form.HasInjuries,
+                _form.InjuryDetails,
+                _form.DietType,
+                _form.SleepHours,
+                _form.ActivityLevel,
+                _form.FitnessGoal,
+                _form.ExperienceLevel,
+                _form.CurrentWeight,
+                _form.TargetWeight,
+                _form.Height,
+                _form.Age,
+                _form.Gender,
+                _form.Notes
+            };
+
+            AssessmentModel? saved;
+            if (_isEdit && _existingId.HasValue)
+            {
+                saved = await AssessmentsApi.UpdateAsync(_existingId.Value, dto);
+                Toasts.Success(L["AssessmentSaved"]);
+            }
+            else
+            {
+                saved = await AssessmentsApi.CreateAsync(dto);
+                Toasts.Success(L["AssessmentCreated"]);
+            }
+            _savedAssessmentId = saved?.Id ?? _existingId;
+            // Offer to generate the AI plan; the modal owns subsequent navigation.
+            _aiModalOpen = true;
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+            Toasts.Error(ex.Message);
+        }
+        _loading = false;
+    }
+
+    // ---------- AI plan generation ----------
+    private bool _aiModalOpen;
+    private bool _aiBusy;
+    private string? _aiError;
+    private string _aiBudget = "Medium";
+    private string? _aiFoodType;
+    private long? _savedAssessmentId;
+    private AiResult? _aiResult;
+
+    private readonly List<Choice> _budgets = new()
+    {
+        new("BudgetLow",    "Low",    "trending_down"),
+        new("BudgetMedium", "Medium", "trending_flat"),
+        new("BudgetHigh",   "High",   "trending_up")
+    };
+
+    private void SkipAi() { _aiModalOpen = false; Nav.NavigateTo("trainee/dashboard"); }
+    private void GoToDashboard() { _aiModalOpen = false; Nav.NavigateTo("trainee/dashboard"); }
+
+    private async Task RunAiGeneration()
+    {
+        _aiBusy = true; _aiError = null;
+        try
+        {
+            // Fire both calls in parallel — they're independent.
+            var workoutTask = AiApi.GenerateWorkoutAsync(_savedAssessmentId);
+            var nutritionTask = AiApi.GenerateNutritionAsync(_aiBudget, _aiFoodType, _savedAssessmentId);
+            await Task.WhenAll(workoutTask, nutritionTask);
+            _aiResult = new AiResult { Workout = workoutTask.Result, Nutrition = nutritionTask.Result };
+            Toasts.Success(L["AiPlanReady"]);
+        }
+        catch (Exception ex)
+        {
+            _aiError = ex.Message;
+            Toasts.Error(ex.Message);
+        }
+        _aiBusy = false;
+    }
+
+    private class AiResult
+    {
+        public WorkoutGenerationResultModel? Workout { get; set; }
+        public NutritionGenerationResultModel? Nutrition { get; set; }
+    }
+
+    private class FormModel
+    {
+        public int? Age { get; set; }
+        public decimal? Height { get; set; }
+        public decimal? CurrentWeight { get; set; }
+        public decimal? TargetWeight { get; set; }
+        public string? Gender { get; set; }
+
+        public string? FitnessGoal { get; set; }
+        public string? ExperienceLevel { get; set; }
+        public string ActivityLevel { get; set; } = "Medium";
+
+        public int WorkoutDaysPerWeek { get; set; } = 3;
+        public string WorkoutPlace { get; set; } = "Gym";
+        public bool HasEquipment { get; set; }
+        public string? EquipmentDetails { get; set; }
+
+        public bool HasInjuries { get; set; }
+        public string? InjuryDetails { get; set; }
+        public string? DietType { get; set; }
+        public decimal? SleepHours { get; set; }
+
+        public string? Notes { get; set; }
+    }
+}

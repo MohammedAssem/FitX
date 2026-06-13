@@ -1,0 +1,610 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute name="space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+
+  <data name="AppName"><value>FitX</value></data>
+  <data name="Tagline"><value>Performance Protocol</value></data>
+  <data name="Motto"><value>DISCIPLINE OVER MOTIVATION</value></data>
+
+  <data name="Login"><value>Login</value></data>
+  <data name="Logout"><value>Logout</value></data>
+  <data name="Register"><value>Sign Up</value></data>
+  <data name="WelcomeBack"><value>Welcome Back</value></data>
+  <data name="WelcomeBackSub"><value>Sign in to resume your training journey.</value></data>
+  <data name="EmailOrPhone"><value>Phone or Email</value></data>
+  <data name="Password"><value>Password</value></data>
+  <data name="ForgotPassword"><value>Forgot Password?</value></data>
+  <data name="ForgotPasswordTitle"><value>Reset Your Password</value></data>
+  <data name="ForgotPasswordSub"><value>Enter the email or phone number you used to sign up. If we find a match, we'll send you a link to set a new password.</value></data>
+  <data name="SendResetLink"><value>Send Reset Link</value></data>
+  <data name="ResetLinkSent"><value>If an account with that contact exists, a reset link has been sent.</value></data>
+  <data name="ResetPasswordTitle"><value>Set a New Password</value></data>
+  <data name="ResetPasswordSub"><value>Choose a strong password to secure your account.</value></data>
+  <data name="NewPassword"><value>New Password</value></data>
+  <data name="ConfirmPassword"><value>Confirm Password</value></data>
+  <data name="UpdatePassword"><value>Update Password</value></data>
+  <data name="PasswordsDoNotMatch"><value>Passwords do not match</value></data>
+  <data name="PasswordResetSuccess"><value>Password updated. You can now sign in.</value></data>
+  <data name="InvalidResetToken"><value>This reset link is invalid or expired. Please request a new one.</value></data>
+  <data name="BackToLogin"><value>Back to login</value></data>
+  <data name="DevTokenLabel"><value>Dev-only reset link (no email is sent yet):</value></data>
+  <data name="DontHaveAccount"><value>Don't have an account?</value></data>
+  <data name="AlreadyHaveAccount"><value>Already have an account?</value></data>
+  <data name="CreateAccount"><value>Create Account</value></data>
+  <data name="StartTraining"><value>Start training with discipline.</value></data>
+  <data name="FullName"><value>Full Name</value></data>
+  <data name="PhoneNumber"><value>Phone Number</value></data>
+  <data name="EmailOptional"><value>Email (Optional)</value></data>
+  <data name="Gym"><value>Gym</value></data>
+  <data name="GymSearchPlaceholder"><value>Type 4+ chars to search…</value></data>
+  <data name="LoginFailed"><value>Login failed</value></data>
+  <data name="InvalidCredentials"><value>Invalid credentials</value></data>
+
+  <data name="Dashboard"><value>Dashboard</value></data>
+  <data name="Workout"><value>Workout</value></data>
+  <data name="Workouts"><value>Workouts</value></data>
+  <data name="Exercises"><value>Exercises</value></data>
+  <data name="WorkoutDays"><value>Workout Days</value></data>
+  <data name="WorkoutExercises"><value>Workout Exercises</value></data>
+  <data name="CreateWorkout"><value>Create Workout</value></data>
+  <data name="DietPlans"><value>Diet Plans</value></data>
+  <data name="General"><value>General</value></data>
+  <data name="Players"><value>Players</value></data>
+  <data name="Coaches"><value>Coaches</value></data>
+  <data name="Templates"><value>Templates</value></data>
+  <data name="Progress"><value>Progress</value></data>
+  <data name="Diet"><value>Diet</value></data>
+  <data name="Profile"><value>Profile</value></data>
+  <data name="Subscriptions"><value>Subscriptions</value></data>
+  <data name="Reports"><value>Reports</value></data>
+  <data name="Analytics"><value>Analytics</value></data>
+  <data name="Users"><value>Users</value></data>
+  <data name="Gyms"><value>Gyms</value></data>
+  <data name="SubscriptionPlans"><value>Subscription Plans</value></data>
+
+  <data name="ActiveProgram"><value>Active Program</value></data>
+  <data name="DailyGoal"><value>Daily Goal</value></data>
+  <data name="StartWorkout"><value>Start Workout</value></data>
+  <data name="StartTimer"><value>Start Timer</value></data>
+  <data name="CompleteSet"><value>Complete Set</value></data>
+  <data name="UpcomingSession"><value>Upcoming Session</value></data>
+  <data name="CurrentWeight"><value>Current Weight</value></data>
+  <data name="CaloriesBurned"><value>Calories Burned</value></data>
+  <data name="ActiveMinutes"><value>Active Minutes</value></data>
+  <data name="Attendance"><value>Attendance</value></data>
+
+  <data name="Save"><value>Save</value></data>
+  <data name="Cancel"><value>Cancel</value></data>
+  <data name="Delete"><value>Delete</value></data>
+  <data name="Edit"><value>Edit</value></data>
+  <data name="Add"><value>Add</value></data>
+  <data name="Search"><value>Search</value></data>
+  <data name="Loading"><value>Loading…</value></data>
+  <data name="ComingSoon"><value>Coming soon</value></data>
+
+  <data name="ContactUs"><value>Contact Us</value></data>
+  <data name="ContactSub"><value>Get in touch with our performance specialists.</value></data>
+  <data name="MessagePlaceholder"><value>How can we help you crush your goals?</value></data>
+  <data name="Message"><value>Message</value></data>
+  <data name="SendMessage"><value>Send Message</value></data>
+  <data name="MessageSent"><value>Message sent — we'll get back to you shortly.</value></data>
+  <data name="Phone"><value>Phone</value></data>
+  <data name="Address"><value>Address</value></data>
+  <data name="JoinCommunity"><value>Join the community</value></data>
+  <data name="Inbox"><value>Inbox</value></data>
+  <data name="ContactMessages"><value>Contact Messages</value></data>
+  <data name="Unread"><value>Unread</value></data>
+  <data name="Read"><value>Read</value></data>
+  <data name="Handled"><value>Handled</value></data>
+  <data name="MarkAsHandled"><value>Mark as Handled</value></data>
+  <data name="MarkAsUnread"><value>Mark as Unread</value></data>
+  <data name="MarkAsRead"><value>Mark as Read</value></data>
+  <data name="ReplyByEmail"><value>Reply by Email</value></data>
+  <data name="NoMessages"><value>No messages match the current filter.</value></data>
+
+  <data name="WelcomeTo"><value>Welcome to</value></data>
+  <data name="Welcome"><value>Welcome</value></data>
+  <data name="Account"><value>Account</value></data>
+  <data name="Notifications"><value>Notifications</value></data>
+  <data name="MarkAllRead"><value>Mark all as read</value></data>
+  <data name="NoNotifications"><value>You have no notifications.</value></data>
+  <data name="JustNow"><value>Just now</value></data>
+  <data name="MinutesAgo"><value>{0} min ago</value></data>
+  <data name="HoursAgo"><value>{0} h ago</value></data>
+  <data name="DaysAgo"><value>{0} d ago</value></data>
+  <data name="ActiveSessions"><value>{0} active sessions scheduled for today.</value></data>
+  <data name="WelcomeBackName"><value>Welcome back, {0}</value></data>
+  <data name="QuickActions"><value>Quick Actions</value></data>
+  <data name="RecentActivity"><value>Recent Activity</value></data>
+  <data name="ViewAll"><value>VIEW ALL</value></data>
+  <data name="AddPlayer"><value>Add Player</value></data>
+  <data name="CreateTemplate"><value>Create Template</value></data>
+  <data name="Broadcast"><value>Broadcast</value></data>
+  <data name="TotalPlayers"><value>Total Players</value></data>
+  <data name="ActiveNow"><value>Active Now</value></data>
+  <data name="ExpiredSub"><value>Expired Sub</value></data>
+  <data name="NewRequests"><value>New Requests</value></data>
+  <data name="MyPlayers"><value>My Players</value></data>
+  <data name="NewPlayer"><value>New Player</value></data>
+  <data name="SearchAthletes"><value>Search athletes…</value></data>
+  <data name="AllTab"><value>ALL</value></data>
+  <data name="ActiveTab"><value>ACTIVE</value></data>
+  <data name="ExpiredTab"><value>EXPIRED</value></data>
+  <data name="LastWorkout"><value>Last workout</value></data>
+  <data name="Adherence"><value>Adherence</value></data>
+  <data name="HypertrophyA"><value>Hypertrophy A: Chest &amp; Tris</value></data>
+  <data name="HeroMeta"><value>{0} Exercises · {1} Minutes · Intensity: {2}</value></data>
+
+  <!-- Diet page -->
+  <data name="DailySummary"><value>Daily Summary</value></data>
+  <data name="Calories"><value>CALORIES</value></data>
+  <data name="Protein"><value>PROTEIN</value></data>
+  <data name="Carbs"><value>CARBS</value></data>
+  <data name="Fats"><value>FATS</value></data>
+  <data name="Breakfast"><value>Breakfast</value></data>
+  <data name="Lunch"><value>Lunch</value></data>
+  <data name="Dinner"><value>Dinner</value></data>
+  <data name="PreWorkout"><value>Pre-Workout</value></data>
+  <data name="PostWorkout"><value>Post-Workout</value></data>
+  <data name="Snack"><value>Snack</value></data>
+  <data name="AddMeal"><value>+ Add Meal</value></data>
+  <data name="Kcal"><value>kcal</value></data>
+  <data name="Grams"><value>g</value></data>
+
+  <!-- Workout / Progress / Profile -->
+  <data name="ChestAndTriceps"><value>Chest &amp; Triceps Day</value></data>
+  <data name="CurrentProgress"><value>Current Progress</value></data>
+  <data name="OfCompleted"><value>{0} of {1} Completed</value></data>
+  <data name="Details"><value>DETAILS</value></data>
+  <data name="Sets"><value>SETS</value></data>
+  <data name="Reps"><value>REPS</value></data>
+  <data name="Weight"><value>WEIGHT</value></data>
+  <data name="WeightTracker"><value>Weight Tracker</value></data>
+  <data name="Last30Days"><value>LAST 30 DAYS</value></data>
+  <data name="Measurements"><value>Measurements</value></data>
+  <data name="Chest"><value>Chest</value></data>
+  <data name="Waist"><value>Waist</value></data>
+  <data name="Arm"><value>Arm</value></data>
+  <data name="BodyFat"><value>Body Fat</value></data>
+  <data name="LogProgress"><value>+ Log Progress</value></data>
+
+  <!-- Hero -->
+  <data name="High"><value>High</value></data>
+  <data name="Medium"><value>Medium</value></data>
+  <data name="Low"><value>Low</value></data>
+
+  <!-- Exercises page -->
+  <data name="ExercisesSub"><value>Library of exercises used by all workout templates.</value></data>
+  <data name="NewExercise"><value>New Exercise</value></data>
+  <data name="EditExercise"><value>Edit Exercise</value></data>
+  <data name="ExerciseSearchHint"><value>name / muscle / equipment / type</value></data>
+  <data name="NoExercises"><value>No exercises found.</value></data>
+  <data name="AddFirstOne"><value>Add the first one</value></data>
+  <data name="ConfirmDeleteExercise"><value>Permanently delete {0}?</value></data>
+  <data name="DeleteExerciseWarning"><value>This cannot be undone. If the exercise is used by any workout plan, the delete will be refused — remove it from those plans first.</value></data>
+  <data name="NameRequired"><value>Name is required.</value></data>
+  <data name="Name"><value>Name</value></data>
+  <data name="ArabicNameLabel"><value>Arabic Name</value></data>
+  <data name="TargetMuscle"><value>Target Muscle</value></data>
+  <data name="Equipment"><value>Equipment</value></data>
+  <data name="Difficulty"><value>Difficulty</value></data>
+  <data name="Beginner"><value>Beginner</value></data>
+  <data name="Intermediate"><value>Intermediate</value></data>
+  <data name="Advanced"><value>Advanced</value></data>
+  <data name="Pro"><value>Pro</value></data>
+  <data name="Elite"><value>Elite</value></data>
+  <data name="ExerciseType"><value>Exercise Type</value></data>
+  <data name="DefaultSets"><value>Default Sets</value></data>
+  <data name="DefaultReps"><value>Default Reps</value></data>
+  <data name="RestTime"><value>Rest Time</value></data>
+  <data name="Featured"><value>Featured</value></data>
+  <data name="Active"><value>Active</value></data>
+  <data name="Description"><value>Description</value></data>
+  <data name="ShortCoachDesc"><value>Short coach-facing description…</value></data>
+  <data name="VideoUrl"><value>Video URL</value></data>
+  <data name="Video"><value>Video</value></data>
+  <data name="Image"><value>Image</value></data>
+  <data name="ChooseImage"><value>Choose Image</value></data>
+  <data name="Uploading"><value>Uploading…</value></data>
+  <data name="OrPasteUrl"><value>…or paste an image URL</value></data>
+  <data name="Remove"><value>Remove</value></data>
+  <data name="ImageUploaded"><value>Image uploaded</value></data>
+  <data name="UploadFailed"><value>Upload failed</value></data>
+  <data name="FileTooLarge"><value>File too large (max 5 MB)</value></data>
+  <data name="ExerciseCreated"><value>Exercise created</value></data>
+  <data name="ExerciseUpdated"><value>Exercise updated</value></data>
+  <data name="ExerciseDeleted"><value>Exercise deleted</value></data>
+  <data name="Steps"><value>Steps</value></data>
+  <data name="AddStep"><value>Add Step</value></data>
+  <data name="StepPlaceholder"><value>Describe a step…</value></data>
+  <data name="Benefits"><value>Benefits</value></data>
+  <data name="AddBenefit"><value>Add Benefit</value></data>
+  <data name="BenefitPlaceholder"><value>What does this exercise help with?</value></data>
+  <data name="CommonMistakes"><value>Common Mistakes</value></data>
+  <data name="AddMistake"><value>Add Mistake</value></data>
+  <data name="MistakePlaceholder"><value>Cue against a frequent error…</value></data>
+  <data name="Create"><value>Create</value></data>
+  <data name="SaveChanges"><value>Save Changes</value></data>
+  <data name="Prev"><value>Prev</value></data>
+  <data name="Next"><value>Next</value></data>
+  <data name="Page"><value>Page</value></data>
+
+  <!-- Video modal -->
+  <data name="VideoCantEmbed"><value>This link can't be played here</value></data>
+  <data name="VideoEmbedHint"><value>Edit this exercise and paste a direct YouTube watch URL (https://www.youtube.com/watch?v=…) or a Vimeo link to play it inline.</value></data>
+  <data name="WatchOnYouTube"><value>Open in a new tab</value></data>
+  <data name="NoVideoUrl"><value>No video has been set for this exercise.</value></data>
+
+  <!-- Coach workout-exercises page -->
+  <data name="WorkoutExercisesSub"><value>Per-day exercise lines (sets, reps, weight, rest, sort order).</value></data>
+  <data name="NewLine"><value>New Line</value></data>
+  <data name="EditLine"><value>Edit Exercise Line</value></data>
+  <data name="WeSearchHint"><value>exercise / day / plan / notes</value></data>
+  <data name="AllPlans"><value>All workout plans</value></data>
+  <data name="AllDays"><value>All days</value></data>
+  <data name="NoWorkoutExercises"><value>No workout exercises match the current filter.</value></data>
+  <data name="Plan"><value>Plan</value></data>
+  <data name="DayLabel"><value>Day</value></data>
+  <data name="ExerciseLabel"><value>Exercise</value></data>
+  <data name="SelectDots"><value>Select…</value></data>
+  <data name="SelectExercise"><value>Select an exercise…</value></data>
+  <data name="RegularWeight"><value>Regular weight</value></data>
+  <data name="PerSetWeights"><value>Per-set weights</value></data>
+  <data name="SetsCaps"><value>SETS</value></data>
+  <data name="RepsCaps"><value>REPS</value></data>
+  <data name="RestCaps"><value>REST</value></data>
+  <data name="WeightKg"><value>Weight (kg)</value></data>
+  <data name="WeightKgPh"><value>e.g. 50</value></data>
+  <data name="RepsLower"><value>reps</value></data>
+  <data name="RepsDefault"><value>Default Reps</value></data>
+  <data name="RestSeconds"><value>Rest (seconds)</value></data>
+  <data name="SetByWeight"><value>Set-by-set weight</value></data>
+  <data name="AddSet"><value>Add Set</value></data>
+  <data name="SortOrder"><value>Sort order</value></data>
+  <data name="Notes"><value>Notes</value></data>
+  <data name="NotesPh"><value>Cues, tempo, technique…</value></data>
+  <data name="PickPlan"><value>Pick a plan.</value></data>
+  <data name="PickDay"><value>Pick a day.</value></data>
+  <data name="PickExercise"><value>Pick an exercise.</value></data>
+  <data name="AtLeastOneSet"><value>Add at least one set.</value></data>
+  <data name="LineAdded"><value>Line added</value></data>
+  <data name="LineUpdated"><value>Line updated</value></data>
+  <data name="LineDeleted"><value>Line deleted</value></data>
+  <data name="ConfirmDeleteLine"><value>Permanently delete {0} from day {1}?</value></data>
+  <data name="DeleteLineWarning"><value>If a trainee already logged sets for this line, the delete will be refused.</value></data>
+  <data name="KgShort"><value>kg</value></data>
+
+  <!-- Trainee workout tracker -->
+  <data name="TodayWorkout"><value>Today's Workout</value></data>
+  <data name="NoAssignedWorkout"><value>No workout assigned. Talk to your coach.</value></data>
+  <data name="SetsLower"><value>sets</value></data>
+  <data name="Rest"><value>rest</value></data>
+  <data name="Done"><value>Done</value></data>
+  <data name="Target"><value>Target</value></data>
+  <data name="Previous"><value>Previous</value></data>
+  <data name="Today"><value>Today</value></data>
+  <data name="NoHistory"><value>No history</value></data>
+  <data name="KgPh"><value>kg</value></data>
+  <data name="RepsPh"><value>reps</value></data>
+  <data name="SetLogged"><value>Set logged</value></data>
+  <data name="SetReopened"><value>Set re-opened</value></data>
+  <data name="MarkSetDone"><value>Mark set as completed</value></data>
+  <data name="MarkSetUndone"><value>Mark set as not done</value></data>
+  <data name="MarkDoneTooltip"><value>Tick when you finish this set. Your coach's plan stays the same.</value></data>
+  <data name="CheckboxHint"><value>Tick each set as you finish it. The checkbox only records your progress — it never changes the plan your coach wrote.</value></data>
+  <data name="TargetFromCoach"><value>From your coach</value></data>
+  <data name="DoneCol"><value>Done</value></data>
+
+  <!-- Trainee workout history (Stage 20) -->
+  <data name="WorkoutHistoryNav"><value>Workout History</value></data>
+  <data name="WorkoutHistoryTitle"><value>Workout History</value></data>
+  <data name="WorkoutHistorySub"><value>Your last {0} days of training, newest first.</value></data>
+  <data name="LookBack"><value>Look back</value></data>
+  <data name="DaysShort"><value>d</value></data>
+  <data name="VolumeLabel"><value>Volume</value></data>
+  <data name="TopWeight"><value>Top weight</value></data>
+  <data name="TopReps"><value>Top reps</value></data>
+  <data name="LoggedWeight"><value>Weight</value></data>
+  <data name="LoggedReps"><value>Reps</value></data>
+  <data name="ShowBreakdown"><value>Show breakdown ({0} exercises)</value></data>
+  <data name="NoHistoryTitle"><value>No sessions logged yet</value></data>
+  <data name="NoHistoryHint"><value>Once you finish a few sets, they'll show up here so you can track your progress over time.</value></data>
+
+  <!-- Register stepper / profile -->
+  <data name="StepAccount"><value>Account</value></data>
+  <data name="StepAccountSub"><value>Login details</value></data>
+  <data name="StepPersonal"><value>Personal</value></data>
+  <data name="StepPersonalSub"><value>Body stats</value></data>
+  <data name="StepGoals"><value>Goals</value></data>
+  <data name="StepGoalsSub"><value>What you train for</value></data>
+  <data name="Back"><value>Back</value></data>
+  <data name="Age"><value>Age</value></data>
+  <data name="HeightCm"><value>Height (cm)</value></data>
+  <data name="WeightKgLabel"><value>Weight (kg)</value></data>
+  <data name="Gender"><value>Gender</value></data>
+  <data name="GenderMale"><value>Male</value></data>
+  <data name="GenderFemale"><value>Female</value></data>
+  <data name="GenderOther"><value>Other</value></data>
+  <data name="GenderPNTS"><value>Prefer not to say</value></data>
+  <data name="TrainingTarget"><value>Training target</value></data>
+  <data name="TargetBulking"><value>Bulking</value></data>
+  <data name="TargetCutting"><value>Cutting</value></data>
+  <data name="TargetMaintain"><value>Maintain</value></data>
+  <data name="TargetStrength"><value>Strength</value></data>
+  <data name="TargetEndurance"><value>Endurance</value></data>
+  <data name="TargetMobility"><value>Mobility</value></data>
+  <data name="LevelOfExperience"><value>Level of experience</value></data>
+  <data name="PhoneRequired"><value>Phone number is required.</value></data>
+  <data name="PasswordMinLen"><value>Password must be at least 6 characters.</value></data>
+  <data name="PickGym"><value>Pick a gym from the search results.</value></data>
+
+  <!-- Assessment wizard / management -->
+  <data name="AssessmentTitle"><value>Your Fitness Assessment</value></data>
+  <data name="AssessmentSub"><value>This intake helps your coach build the right plan for you. Edit it anytime.</value></data>
+  <data name="MyAssessment"><value>My Assessment</value></data>
+  <data name="AssessmentsNav"><value>Assessments</value></data>
+  <data name="AssessmentsPageTitle"><value>Assessments</value></data>
+  <data name="AssessmentsPageSub"><value>View and manage trainee intake forms.</value></data>
+  <data name="AssessmentSearchHint"><value>Search by name / phone / goal / place</value></data>
+  <data name="NewAssessment"><value>New Assessment</value></data>
+  <data name="EditAssessment"><value>Edit Assessment</value></data>
+  <data name="ViewAssessment"><value>View Assessment</value></data>
+  <data name="NoAssessments"><value>No assessments match the current filter.</value></data>
+  <data name="ConfirmDeleteAssessment"><value>Permanently delete the assessment for {0}?</value></data>
+  <data name="DeleteAssessmentNote"><value>The user's profile stats stay intact; only the intake snapshot is removed.</value></data>
+  <data name="AssessmentSaved"><value>Assessment saved</value></data>
+  <data name="AssessmentCreated"><value>Assessment created</value></data>
+  <data name="AssessmentDeleted"><value>Assessment deleted</value></data>
+  <data name="View"><value>View</value></data>
+  <data name="Close"><value>Close</value></data>
+  <data name="SkipForNow"><value>Skip for now</value></data>
+  <data name="FinishAssessment"><value>Finish</value></data>
+  <data name="TraineeUserId"><value>Trainee User ID</value></data>
+  <data name="TraineeIdRequired"><value>Trainee user id is required.</value></data>
+
+  <!-- Stepper labels -->
+  <data name="AssessStepBody"><value>Body</value></data>
+  <data name="AssessStepBodySub"><value>Age, height, weight</value></data>
+  <data name="AssessStepGoal"><value>Goal</value></data>
+  <data name="AssessStepGoalSub"><value>What you want to achieve</value></data>
+  <data name="AssessStepTraining"><value>Training</value></data>
+  <data name="AssessStepTrainingSub"><value>Days, place, equipment</value></data>
+  <data name="AssessStepHealth"><value>Health</value></data>
+  <data name="AssessStepHealthSub"><value>Injuries, diet, sleep</value></data>
+
+  <!-- Field labels -->
+  <data name="CurrentWeightKg"><value>Current Weight (kg)</value></data>
+  <data name="TargetWeightKg"><value>Target Weight (kg)</value></data>
+  <data name="WorkoutDaysPerWeek"><value>Workout days / week</value></data>
+  <data name="WorkoutPlace"><value>Workout place</value></data>
+  <data name="HasEquipment"><value>I have equipment</value></data>
+  <data name="EquipmentDetailsPh"><value>e.g. dumbbells, resistance bands…</value></data>
+  <data name="HasInjuries"><value>I have an injury / limitation</value></data>
+  <data name="InjuryDetailsPh"><value>Describe the injury or limitation</value></data>
+  <data name="DietType"><value>Diet type</value></data>
+  <data name="DietTypePh"><value>High Protein / Vegetarian / Keto…</value></data>
+  <data name="SleepHours"><value>Sleep (hours / night)</value></data>
+  <data name="ActivityLevel"><value>Activity level</value></data>
+  <data name="FitnessGoal"><value>Fitness goal</value></data>
+  <data name="AssessmentNotes"><value>Anything else?</value></data>
+  <data name="AssessmentNotesPh"><value>Anything your coach should know…</value></data>
+
+  <!-- Stat labels on the management cards -->
+  <data name="GoalShort"><value>Goal</value></data>
+  <data name="DaysWk"><value>Days/Wk</value></data>
+  <data name="PlaceShort"><value>Place</value></data>
+
+  <!-- Choice options -->
+  <data name="GoalBuildMuscle"><value>Build Muscle</value></data>
+  <data name="GoalLoseFat"><value>Lose Fat</value></data>
+  <data name="GoalMaintain"><value>Maintain</value></data>
+  <data name="GoalStrength"><value>Strength</value></data>
+  <data name="GoalEndurance"><value>Endurance</value></data>
+  <data name="GoalMobility"><value>Mobility</value></data>
+  <data name="ActivityLow"><value>Low</value></data>
+  <data name="ActivityMedium"><value>Medium</value></data>
+  <data name="ActivityHigh"><value>High</value></data>
+  <data name="PlaceGym"><value>Gym</value></data>
+  <data name="PlaceHome"><value>Home</value></data>
+  <data name="PlaceOutdoor"><value>Outdoor</value></data>
+
+  <!-- Validation -->
+  <data name="PickWorkoutPlace"><value>Pick a workout place.</value></data>
+  <data name="PickActivity"><value>Pick an activity level.</value></data>
+  <data name="DaysRangeError"><value>Days/week must be between 1 and 7.</value></data>
+
+  <!-- AI plan generation -->
+  <data name="AiPlanTitle"><value>Generate your AI plan</value></data>
+  <data name="AiPlanIntro"><value>We'll build a personalised workout + nutrition plan from your assessment. It takes 10–20 seconds.</value></data>
+  <data name="AiThinking"><value>AI is building your plan…</value></data>
+  <data name="GenerateMyPlan"><value>Generate my plan</value></data>
+  <data name="AiPlanReady"><value>Your plan is ready</value></data>
+  <data name="AiPlanGoodToGo"><value>Both your workout and meal plan have been saved. You can review them anytime from the Workout and Diet pages.</value></data>
+  <data name="GoToDashboard"><value>Go to dashboard</value></data>
+  <data name="Budget"><value>Budget</value></data>
+  <data name="BudgetLow"><value>Low</value></data>
+  <data name="BudgetMedium"><value>Medium</value></data>
+  <data name="BudgetHigh"><value>High</value></data>
+  <data name="FoodType"><value>Food preferences</value></data>
+  <data name="FoodTypePh"><value>e.g. Mediterranean, halal, no pork</value></data>
+  <data name="DailyCalories"><value>Daily Calories</value></data>
+  <data name="BmrShort"><value>BMR</value></data>
+  <data name="ExercisesLower"><value>exercises</value></data>
+
+  <!-- Email verification -->
+  <data name="VerifyingEmail"><value>Verifying your email…</value></data>
+  <data name="OneMoment"><value>Just a moment.</value></data>
+  <data name="EmailVerifiedTitle"><value>Email verified</value></data>
+  <data name="EmailVerifiedBody"><value>Thanks — you're all set. Continue to FitX.</value></data>
+  <data name="EmailVerifyFailedTitle"><value>We couldn't verify this link</value></data>
+  <data name="EmailVerifyFailedBody"><value>The link may be expired or already used. Request a new one from your profile after signing in.</value></data>
+  <data name="EmailVerifyMissingToken"><value>This link is missing the verification token.</value></data>
+
+  <!-- Meal plans / diet -->
+  <data name="MealPlansNav"><value>Meal Plans</value></data>
+  <data name="MealPlansTitle"><value>Meal Plans</value></data>
+  <data name="MealPlansSub"><value>Browse, activate, and review nutrition plans.</value></data>
+  <data name="MealPlanSearchHint"><value>Search by trainee, plan name, or goal…</value></data>
+  <data name="NoActivePlan"><value>No active plan</value></data>
+  <data name="NoActivePlanTitle"><value>No active meal plan yet</value></data>
+  <data name="NoActivePlanHint"><value>Generate one from your assessment — it only takes a few seconds.</value></data>
+  <data name="NoMealPlans"><value>No meal plans match the current filter.</value></data>
+  <data name="MealsLabel"><value>Meals</value></data>
+  <data name="MakeActive"><value>Make Active</value></data>
+  <data name="PlanActivated"><value>Plan activated</value></data>
+  <data name="PlanDeleted"><value>Plan deleted</value></data>
+  <data name="ConfirmDeleteMealPlan"><value>Permanently delete the plan "{0}" for {1}?</value></data>
+  <data name="DeleteMealPlanNote"><value>All meals and ingredients in the plan will be removed. Daily tracking entries are kept.</value></data>
+  <data name="LogTodayIntake"><value>Log today's intake</value></data>
+  <data name="ShowHistory"><value>Show history</value></data>
+  <data name="HideHistory"><value>Hide history</value></data>
+  <data name="TrackingHistory"><value>Tracking history (last 14 days)</value></data>
+  <data name="TrackingSaved"><value>Today's intake saved</value></data>
+  <data name="Date"><value>Date</value></data>
+  <data name="Water"><value>Water</value></data>
+  <data name="IngredientsCount"><value>Show ingredients ({0})</value></data>
+
+  <!-- SuperAdmin Smart Reports -->
+  <data name="SmartReports"><value>Smart Reports</value></data>
+  <data name="ReportsTitle"><value>Executive Dashboard</value></data>
+  <data name="ReportsSub"><value>Network-wide KPIs, health, trends and segmentation — live from the operating data.</value></data>
+  <data name="Range"><value>Range</value></data>
+  <data name="AllGyms"><value>All gyms</value></data>
+  <data name="Refresh"><value>Refresh</value></data>
+  <data name="Print"><value>Print / Export</value></data>
+  <data name="LastUpdated"><value>Updated</value></data>
+  <data name="VsPrevPeriod"><value>vs previous period</value></data>
+  <data name="NoPrevData"><value>no comparison data</value></data>
+  <data name="HealthMonitors"><value>Health Monitors</value></data>
+  <data name="HealthMonitorsSub"><value>Eight signal cards. Red/amber states need attention this week.</value></data>
+  <data name="ExpiringSoon"><value>Expiring next 30d</value></data>
+  <data name="AtRisk"><value>at risk</value></data>
+  <data name="ChurnRiskGyms"><value>Churn-risk gyms</value></data>
+  <data name="DroppedTenPctMom"><value>Active subs dropped &gt; 10% MoM</value></data>
+  <data name="ContactBacklog"><value>Contact backlog</value></data>
+  <data name="OldestNDays"><value>Oldest: {0} days</value></data>
+  <data name="LockedAccounts"><value>Locked accounts</value></data>
+  <data name="CurrentlyLockedNow"><value>Currently locked out</value></data>
+  <data name="StaleExpiredSubs"><value>Stale-expired subs</value></data>
+  <data name="StaleExpiredHint"><value>Background job lag indicator</value></data>
+  <data name="UnverifiedEmails"><value>Unverified emails</value></data>
+  <data name="OlderThan7Days"><value>Older than 7 days</value></data>
+  <data name="PendingUsers"><value>Pending users</value></data>
+  <data name="AwaitingApproval"><value>Awaiting approval</value></data>
+  <data name="PendingSubscriptions"><value>Pending subscriptions</value></data>
+  <data name="AwaitingConfirmation"><value>Awaiting confirmation</value></data>
+  <data name="ExpiringSoonTitle"><value>Top subscriptions ending soonest</value></data>
+  <data name="Trainee"><value>Trainee</value></data>
+  <data name="EndDate"><value>Ends</value></data>
+  <data name="Price"><value>Price</value></data>
+  <data name="Trends"><value>Trends</value></data>
+  <data name="TrendsSub"><value>Time-series for the selected window. All values respect the gym filter.</value></data>
+  <data name="RevenueTrend"><value>Revenue</value></data>
+  <data name="UserGrowthByRole"><value>User growth by role</value></data>
+  <data name="WorkoutSessionsTrend"><value>Workout sessions</value></data>
+  <data name="MealPlanAdoption"><value>Meal plan adoption</value></data>
+  <data name="AttendanceTrend"><value>Gym attendance</value></data>
+  <data name="AssessmentsTrend"><value>Assessments submitted</value></data>
+  <data name="VolumeLifted"><value>Total volume lifted</value></data>
+  <data name="Revenue"><value>Revenue</value></data>
+  <data name="Trainees"><value>Trainees</value></data>
+  <data name="Admins"><value>Admins</value></data>
+  <data name="AiGenerated"><value>AI-generated</value></data>
+  <data name="CoachAuthored"><value>Coach-authored</value></data>
+  <data name="Sessions"><value>Sessions</value></data>
+  <data name="CheckIns"><value>Check-ins</value></data>
+  <data name="KgLifted"><value>kg lifted</value></data>
+  <data name="Leaderboards"><value>Leaderboards</value></data>
+  <data name="LeaderboardsSub"><value>Top performers and recent operational signals.</value></data>
+  <data name="HealthScore"><value>Health Score</value></data>
+  <data name="TopMrr"><value>Top MRR</value></data>
+  <data name="TopUsers"><value>Top Users</value></data>
+  <data name="TopExercises"><value>Top Exercises</value></data>
+  <data name="TopCoaches"><value>Top Coaches</value></data>
+  <data name="RecentSignups"><value>Recent Signups</value></data>
+  <data name="MrrShort"><value>MRR</value></data>
+  <data name="Subs"><value>Subs</value></data>
+  <data name="Growth"><value>Growth</value></data>
+  <data name="Trend30d"><value>30d Trend</value></data>
+  <data name="Retention"><value>Retention</value></data>
+  <data name="Exercise"><value>Exercise</value></data>
+  <data name="Muscle"><value>Muscle</value></data>
+  <data name="UsedIn"><value>Used in</value></data>
+  <data name="LoggedSets"><value>Logged sets</value></data>
+  <data name="Coach"><value>Coach</value></data>
+  <data name="ActiveClients"><value>Active clients</value></data>
+  <data name="SignedUp"><value>Signed up</value></data>
+  <data name="Status"><value>Status</value></data>
+  <data name="EmailVerified"><value>Verified</value></data>
+  <data name="EmailPending"><value>Pending</value></data>
+  <data name="RecentAdmins"><value>Recent admin signups</value></data>
+  <data name="RecentAssessments"><value>Recent assessments</value></data>
+  <data name="Goal"><value>Goal</value></data>
+  <data name="Place"><value>Place</value></data>
+  <data name="When"><value>When</value></data>
+  <data name="Segmentation"><value>Segmentation</value></data>
+  <data name="SegmentationSub"><value>How your population breaks down by role, status, and intent.</value></data>
+  <data name="UserRoles"><value>User roles</value></data>
+  <data name="SubStatus"><value>Subscription status</value></data>
+  <data name="PaymentMethods"><value>Payment methods</value></data>
+  <data name="TraineeGoals"><value>Trainee goals</value></data>
+  <data name="ExperienceLevels"><value>Experience levels</value></data>
+  <data name="ActivityLevels"><value>Activity levels</value></data>
+  <data name="EngagementHeatmap"><value>Engagement Heatmap</value></data>
+  <data name="HeatmapSub"><value>Peak training and check-in windows by day-of-week × hour-of-day.</value></data>
+  <data name="WorkoutsByHour"><value>Workouts logged by hour</value></data>
+  <data name="AttendanceByHour"><value>Attendance by hour</value></data>
+  <data name="SecurityAi"><value>Security &amp; AI</value></data>
+  <data name="SecurityAiSub"><value>Authentication signals and AI usage.</value></data>
+  <data name="FailedLogins24h"><value>Failed logins last 24h</value></data>
+  <data name="LockedNow"><value>Locked accounts now</value></data>
+  <data name="AiPlans"><value>AI meal plans</value></data>
+  <data name="CoachPlans"><value>Coach meal plans</value></data>
+  <data name="RecentAuditEvents"><value>Recent audit events</value></data>
+  <data name="NoEvents"><value>No recent events.</value></data>
+  <data name="NoData"><value>No data in this window.</value></data>
+  <data name="Less"><value>Less</value></data>
+  <data name="More"><value>More</value></data>
+  <data name="DowSun"><value>Sun</value></data>
+  <data name="DowMon"><value>Mon</value></data>
+  <data name="DowTue"><value>Tue</value></data>
+  <data name="DowWed"><value>Wed</value></data>
+  <data name="DowThu"><value>Thu</value></data>
+  <data name="DowFri"><value>Fri</value></data>
+  <data name="DowSat"><value>Sat</value></data>
+
+  <data name="Language"><value>Language</value></data>
+  <data name="English"><value>English</value></data>
+  <data name="Arabic"><value>العربية</value></data>
+</root>

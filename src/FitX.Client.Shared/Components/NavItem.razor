@@ -1,0 +1,31 @@
+@inject NavigationManager Nav
+@inject Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider AuthState
+
+@if (_allowed)
+{
+    <NavLink class="nav-item" href="@Href" Match="NavLinkMatch.Prefix" ActiveClass="active">
+        <Icon Name="@Icon" />
+        <span class="label">@Label</span>
+    </NavLink>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Href { get; set; } = "";
+    [Parameter, EditorRequired] public string Icon { get; set; } = "circle";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    /// <summary>If null/empty, item is shown to any signed-in user. Otherwise only users with one of the listed roles can see it.</summary>
+    [Parameter] public string[]? AllowedRoles { get; set; }
+
+    private bool _allowed = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AllowedRoles is null || AllowedRoles.Length == 0)
+        {
+            _allowed = true;
+            return;
+        }
+        var state = await AuthState.GetAuthenticationStateAsync();
+        _allowed = AllowedRoles.Any(r => state.User.IsInRole(r));
+    }
+}

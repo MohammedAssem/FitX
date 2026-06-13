@@ -1,0 +1,356 @@
+@page "/trainee/diet"
+@attribute [Authorize(Roles = "Trainee")]
+@inject MealPlanClient PlansApi
+@inject ToastService Toasts
+@inject IStringLocalizer<SharedResources> L
+@inject FitX.Client.Realtime.RealtimeService Realtime
+@implements IDisposable
+
+<div class="page">
+    <header class="page-head">
+        <div>
+            <h1 class="page-title">@L["Diet"]</h1>
+            <p class="muted">@(_plan?.PlanName ?? L["NoActivePlan"])</p>
+        </div>
+    </header>
+
+    @if (_loading)
+    {
+        <section class="glass-card diet-summary-card">
+            <div class="ds-head">
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                    <SkeletonBlock Width="120px" Height="11px" />
+                    <SkeletonBlock Width="180px" Height="32px" />
+                </div>
+                <SkeletonBlock Width="96px" Height="32px" Rounded="lg" />
+            </div>
+            <SkeletonBlock Width="100%" Height="12px" Rounded="lg" />
+            <div class="macro-grid">
+                @for (var i = 0; i < 4; i++)
+                {
+                    <SkeletonBlock Width="100%" Height="72px" Rounded="lg" />
+                }
+            </div>
+        </section>
+        <div class="meal-list">
+            <SkeletonCard Count="3" />
+        </div>
+    }
+    else if (_plan == null)
+    {
+        <section class="glass-card empty-diet">
+            <Icon Name="restaurant" />
+            <h3>@L["NoActivePlanTitle"]</h3>
+            <p class="muted">@L["NoActivePlanHint"]</p>
+            <a class="btn btn-primary" href="assessment">
+                <Icon Name="auto_awesome" /> @L["GenerateMyPlan"]
+            </a>
+        </section>
+    }
+    else
+    {
+        <!-- Daily summary card -->
+        <section class="glass-card diet-summary-card">
+            <div class="ds-head">
+                <div>
+                    <p class="label-caps muted">@L["Calories"]</p>
+                    <h2>
+                        @(_today?.TotalCalories ?? 0).ToString()
+                        <small>/ @_plan.DailyCalories @L["Kcal"]</small>
+                    </h2>
+                </div>
+                <div class="goal-badge">
+                    <Icon Name="flag" />
+                    <span>@_plan.Goal</span>
+                </div>
+            </div>
+            <ProgressBar Percent="@CaloriePercent" ShowLabels="false" />
+
+            <div class="macro-grid">
+                <MacroTile Label="@L["Protein"]" Eaten="@_today?.TotalProtein" Goal="@_plan.ProteinGrams" />
+                <MacroTile Label="@L["Carbs"]"   Eaten="@_today?.TotalCarbs"   Goal="@_plan.CarbsGrams" />
+                <MacroTile Label="@L["Fats"]"    Eaten="@_today?.TotalFat"     Goal="@_plan.FatGrams" />
+                <MacroTile Label="@L["Water"]"   Eaten="@_today?.WaterIntakeLiters" Goal="@_plan.WaterLiters" Unit="L" />
+            </div>
+
+            <div class="ds-actions">
+                <button class="btn btn-outline small" @onclick="OpenTrackerEditor">
+                    <Icon Name="edit" /> @L["LogTodayIntake"]
+                </button>
+                <button class="btn btn-ghost small" @onclick="ToggleHistory">
+                    <Icon Name="history" /> @(_historyOpen ? L["HideHistory"] : L["ShowHistory"])
+                </button>
+            </div>
+        </section>
+
+        @if (_historyOpen)
+        {
+            <section class="glass-card history-card">
+                <h3>@L["TrackingHistory"]</h3>
+                @if (_history is { Count: > 0 })
+                {
+                    <table class="history-table">
+                        <thead>
+                            <tr>
+                                <th>@L["Date"]</th>
+                                <th>@L["Calories"]</th>
+                                <th>P</th>
+                                <th>C</th>
+                                <th>F</th>
+                                <th>@L["Water"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var h in _history)
+                            {
+                                <tr>
+                                    <td>@h.TrackingDate.ToString("yyyy-MM-dd")</td>
+                                    <td>@(h.TotalCalories ?? 0)</td>
+                                    <td>@(h.TotalProtein?.ToString("0.#") ?? "—")</td>
+                                    <td>@(h.TotalCarbs?.ToString("0.#") ?? "—")</td>
+                                    <td>@(h.TotalFat?.ToString("0.#") ?? "—")</td>
+                                    <td>@(h.WaterIntakeLiters?.ToString("0.##") ?? "—") L</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                else
+                {
+                    <p class="muted small">@L["NoHistory"]</p>
+                }
+            </section>
+        }
+
+        <!-- Meals -->
+        <section class="meal-list">
+            @foreach (var m in _plan.Meals.OrderBy(x => x.SortOrder))
+            {
+                <article class="meal-card glass-card">
+                    <div class="mc-head">
+                        <div class="mc-icon">
+                            <Icon Name="@MealIcon(m.MealType)" />
+                        </div>
+                        <div class="mc-title">
+                            <p class="label-caps">@m.MealType</p>
+                            <h3>@m.MealName</h3>
+                            @if (m.MealTime.HasValue)
+                            {
+                                <p class="muted small">
+                                    <Icon Name="schedule" Class="inline-ic" />
+                                    @m.MealTime.Value.ToString("HH:mm")
+                                </p>
+                            }
+                        </div>
+                        <div class="mc-cals">
+                            <span class="big">@m.Calories</span>
+                            <span class="muted small">@L["Kcal"]</span>
+                        </div>
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(m.Description))
+                    {
+                        <p class="muted small mc-desc">@m.Description</p>
+                    }
+
+                    <div class="mc-macros">
+                        @if (m.Protein.HasValue) { <span><strong>P</strong> @m.Protein g</span> }
+                        @if (m.Carbs.HasValue)   { <span><strong>C</strong> @m.Carbs g</span> }
+                        @if (m.Fat.HasValue)     { <span><strong>F</strong> @m.Fat g</span> }
+                    </div>
+
+                    @if (m.Items is { Count: > 0 })
+                    {
+                        <details class="mc-items">
+                            <summary>@string.Format(L["IngredientsCount"], m.Items.Count)</summary>
+                            <ul>
+                                @foreach (var it in m.Items)
+                                {
+                                    <li>
+                                        <span class="ing-name">@it.FoodName</span>
+                                        <span class="ing-qty">@it.Quantity @it.Unit</span>
+                                        @if (it.Calories.HasValue)
+                                        {
+                                            <span class="ing-cal muted small">@it.Calories @L["Kcal"]</span>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        </details>
+                    }
+                </article>
+            }
+        </section>
+    }
+</div>
+
+<!-- Daily-intake editor modal -->
+<Modal IsOpen="_trackerOpen" Title="@L["LogTodayIntake"]" IsOpenChanged="(v) => _trackerOpen = v">
+    <ChildContent>
+        <EditForm Model="_trackerForm" OnValidSubmit="SaveTracker" id="trkForm">
+            <DataAnnotationsValidator />
+            <div class="grid-2">
+                <div>
+                    <label class="field-label">@L["Calories"]</label>
+                    <div class="field-input">
+                        <Icon Name="local_fire_department" />
+                        <InputNumber @bind-Value="_trackerForm.TotalCalories" min="0" max="10000" />
+                    </div>
+                </div>
+                <div>
+                    <label class="field-label">@L["Water"] (L)</label>
+                    <div class="field-input">
+                        <Icon Name="water_drop" />
+                        <InputNumber @bind-Value="_trackerForm.WaterIntakeLiters" step="0.1" min="0" max="20" />
+                    </div>
+                </div>
+            </div>
+            <div class="grid-3">
+                <div>
+                    <label class="field-label">@L["Protein"] (g)</label>
+                    <div class="field-input"><InputNumber @bind-Value="_trackerForm.TotalProtein" step="0.5" min="0" /></div>
+                </div>
+                <div>
+                    <label class="field-label">@L["Carbs"] (g)</label>
+                    <div class="field-input"><InputNumber @bind-Value="_trackerForm.TotalCarbs" step="0.5" min="0" /></div>
+                </div>
+                <div>
+                    <label class="field-label">@L["Fats"] (g)</label>
+                    <div class="field-input"><InputNumber @bind-Value="_trackerForm.TotalFat" step="0.5" min="0" /></div>
+                </div>
+            </div>
+            <label class="field-label">@L["Notes"]</label>
+            <div class="field-input"><InputTextArea @bind-Value="_trackerForm.Notes" rows="2" /></div>
+            @if (!string.IsNullOrEmpty(_trackerError))
+            {
+                <p class="auth-error">@_trackerError</p>
+            }
+        </EditForm>
+    </ChildContent>
+    <Footer>
+        <button class="btn btn-outline" @onclick="() => _trackerOpen = false">@L["Cancel"]</button>
+        <button class="btn btn-primary" type="submit" form="trkForm" disabled="@_trackerSaving">
+            @(_trackerSaving ? L["Loading"] : L["SaveChanges"])
+        </button>
+    </Footer>
+</Modal>
+
+@code {
+    private bool _loading = true;
+    private MealPlanModel? _plan;
+    private DailyTrackingModel? _today;
+    private bool _historyOpen;
+    private List<DailyTrackingModel>? _history;
+
+    private bool _trackerOpen;
+    private bool _trackerSaving;
+    private string? _trackerError;
+    private TrackerForm _trackerForm = new();
+
+    private int CaloriePercent =>
+        (_plan?.DailyCalories ?? 0) == 0 ? 0
+            : Math.Clamp((int)Math.Round((_today?.TotalCalories ?? 0) * 100.0 / _plan!.DailyCalories), 0, 100);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _plan = await PlansApi.GetMyActiveAsync();
+            _today = await PlansApi.GetTodayTrackingAsync();
+        }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+        _loading = false;
+
+        // Live refresh: when the user's meal plan changes server-side
+        // (e.g. coach activated a different plan, AI regenerated, etc.),
+        // refetch silently so the page stays in sync.
+        Realtime.PlanUpdated += OnPlanUpdated;
+    }
+
+    private void OnPlanUpdated(FitX.Client.Realtime.PlanUpdatedDto p)
+    {
+        if (!string.Equals(p.PlanType, "MealPlan", StringComparison.OrdinalIgnoreCase)) return;
+        _ = InvokeAsync(async () =>
+        {
+            try
+            {
+                _plan = await PlansApi.GetMyActiveAsync();
+                _today = await PlansApi.GetTodayTrackingAsync();
+                StateHasChanged();
+                if (!string.IsNullOrEmpty(p.Message)) Toasts.Info(p.Message);
+            }
+            catch (Exception ex) { Toasts.Error(ex.Message); }
+        });
+    }
+
+    public void Dispose() => Realtime.PlanUpdated -= OnPlanUpdated;
+
+    private async Task ToggleHistory()
+    {
+        _historyOpen = !_historyOpen;
+        if (_historyOpen && _history == null)
+        {
+            try { _history = await PlansApi.GetTrackingHistoryAsync(14); }
+            catch (Exception ex) { Toasts.Error(ex.Message); }
+        }
+    }
+
+    private void OpenTrackerEditor()
+    {
+        _trackerError = null;
+        _trackerForm = new TrackerForm
+        {
+            TotalCalories = _today?.TotalCalories,
+            TotalProtein = _today?.TotalProtein,
+            TotalCarbs = _today?.TotalCarbs,
+            TotalFat = _today?.TotalFat,
+            WaterIntakeLiters = _today?.WaterIntakeLiters,
+            Notes = _today?.Notes
+        };
+        _trackerOpen = true;
+    }
+
+    private async Task SaveTracker()
+    {
+        _trackerSaving = true; _trackerError = null;
+        try
+        {
+            var dto = new
+            {
+                MealPlanId = _plan?.Id,
+                _trackerForm.TotalCalories,
+                _trackerForm.TotalProtein,
+                _trackerForm.TotalCarbs,
+                _trackerForm.TotalFat,
+                _trackerForm.WaterIntakeLiters,
+                _trackerForm.Notes
+            };
+            _today = await PlansApi.UpsertTrackingAsync(dto);
+            // Refresh history if it's open.
+            if (_historyOpen) _history = await PlansApi.GetTrackingHistoryAsync(14);
+            Toasts.Success(L["TrackingSaved"]);
+            _trackerOpen = false;
+        }
+        catch (Exception ex) { _trackerError = ex.Message; }
+        _trackerSaving = false;
+    }
+
+    private static string MealIcon(string mealType) => mealType?.ToLowerInvariant() switch
+    {
+        "breakfast" => "bakery_dining",
+        "lunch" => "lunch_dining",
+        "dinner" => "dinner_dining",
+        "snack" or "snacks" => "cookie",
+        _ => "restaurant"
+    };
+
+    private class TrackerForm
+    {
+        public int? TotalCalories { get; set; }
+        public decimal? TotalProtein { get; set; }
+        public decimal? TotalCarbs { get; set; }
+        public decimal? TotalFat { get; set; }
+        public decimal? WaterIntakeLiters { get; set; }
+        public string? Notes { get; set; }
+    }
+}

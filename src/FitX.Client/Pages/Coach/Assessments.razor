@@ -1,0 +1,412 @@
+@page "/coach/assessments"
+@page "/admin/assessments"
+@page "/superadmin/assessments"
+@attribute [Authorize(Roles = "Coach,Admin,SuperAdmin")]
+@inject AssessmentClient AssessmentsApi
+@inject ToastService Toasts
+@inject IStringLocalizer<SharedResources> L
+
+<div class="page">
+    <header class="page-head">
+        <div>
+            <h1 class="page-title">@L["AssessmentsPageTitle"]</h1>
+            <p class="muted">@L["AssessmentsPageSub"]</p>
+        </div>
+        <button class="btn btn-primary" @onclick="OpenCreate">
+            <Icon Name="add" /> @L["NewAssessment"]
+        </button>
+    </header>
+
+    <div class="search-row glass-card">
+        <Icon Name="search" />
+        <input type="text" placeholder="@L["AssessmentSearchHint"]"
+               @bind="_search" @bind:event="oninput" @onkeyup="OnSearchKeyUp" />
+        @if (!string.IsNullOrEmpty(_search))
+        {
+            <button class="icon-btn" @onclick="ClearSearch"><Icon Name="close" /></button>
+        }
+    </div>
+
+    @if (_loading)
+    {
+        <div class="assessment-grid">
+            <SkeletonCard Count="6" />
+        </div>
+    }
+    else if (_items is { Count: > 0 })
+    {
+        <div class="assessment-grid">
+            @foreach (var a in _items)
+            {
+                <article class="assessment-card glass-card">
+                    <div class="ac-head">
+                        <div class="ac-avatar"><Icon Name="person" /></div>
+                        <div class="ac-meta">
+                            <h3>@a.UserFullName</h3>
+                            <p class="muted small">@a.UserPhone @(string.IsNullOrEmpty(a.UserEmail) ? "" : " · " + a.UserEmail)</p>
+                            @if (!string.IsNullOrEmpty(a.GymName))
+                            {
+                                <p class="muted small">@a.GymName</p>
+                            }
+                        </div>
+                        @if (!string.IsNullOrEmpty(a.ExperienceLevel))
+                        {
+                            <span class="status-pill primary">@a.ExperienceLevel</span>
+                        }
+                    </div>
+
+                    <div class="ac-stats">
+                        <div class="stat"><span class="label">@L["GoalShort"]</span><span class="value">@(a.FitnessGoal ?? "—")</span></div>
+                        <div class="stat"><span class="label">@L["DaysWk"]</span><span class="value">@a.WorkoutDaysPerWeek</span></div>
+                        <div class="stat"><span class="label">@L["PlaceShort"]</span><span class="value">@a.WorkoutPlace</span></div>
+                        @if (a.CurrentWeight.HasValue)
+                        {
+                            <div class="stat"><span class="label">@L["KgShort"]</span><span class="value">@a.CurrentWeight</span></div>
+                        }
+                    </div>
+
+                    <div class="ac-actions">
+                        <button class="btn btn-outline small" @onclick="() => OpenView(a)">
+                            <Icon Name="visibility" /> @L["View"]
+                        </button>
+                        <button class="btn btn-outline small" @onclick="() => OpenEdit(a)">
+                            <Icon Name="edit" /> @L["Edit"]
+                        </button>
+                        <button class="btn btn-ghost small" @onclick="() => ConfirmDelete(a)">
+                            <Icon Name="delete" /> @L["Delete"]
+                        </button>
+                    </div>
+                </article>
+            }
+        </div>
+        <div class="pager">
+            <button class="btn btn-outline small" @onclick="PrevPage" disabled="@(_page <= 1)">‹ @L["Prev"]</button>
+            <span class="muted small">@L["Page"] @_page / @_totalPages · @_totalCount</span>
+            <button class="btn btn-outline small" @onclick="NextPage" disabled="@(_page >= _totalPages)">@L["Next"] ›</button>
+        </div>
+    }
+    else
+    {
+        <p class="muted">@L["NoAssessments"]</p>
+    }
+</div>
+
+<Modal IsOpen="_modalOpen"
+       Title="@(_editingId.HasValue ? (_readOnly ? L["ViewAssessment"] : L["EditAssessment"]) : L["NewAssessment"])"
+       IsOpenChanged="(v) => _modalOpen = v">
+    <ChildContent>
+        <EditForm Model="_form" OnValidSubmit="Save" id="assessForm">
+            <DataAnnotationsValidator />
+            <fieldset disabled="@_readOnly" style="border:0;padding:0;margin:0;">
+
+                @if (_form.UserId == 0)
+                {
+                    <label class="field-label">@L["TraineeUserId"] *</label>
+                    <div class="field-input">
+                        <Icon Name="person" />
+                        <InputNumber @bind-Value="_form.UserId" min="1" />
+                    </div>
+                }
+
+                <div class="grid-2">
+                    <div>
+                        <label class="field-label">@L["Age"]</label>
+                        <div class="field-input"><InputNumber @bind-Value="_form.Age" min="10" max="120" /></div>
+                    </div>
+                    <div>
+                        <label class="field-label">@L["Gender"]</label>
+                        <div class="field-input"><InputText @bind-Value="_form.Gender" /></div>
+                    </div>
+                </div>
+                <div class="grid-3">
+                    <div>
+                        <label class="field-label">@L["HeightCm"]</label>
+                        <div class="field-input"><InputNumber @bind-Value="_form.Height" step="0.1" /></div>
+                    </div>
+                    <div>
+                        <label class="field-label">@L["CurrentWeightKg"]</label>
+                        <div class="field-input"><InputNumber @bind-Value="_form.CurrentWeight" step="0.1" /></div>
+                    </div>
+                    <div>
+                        <label class="field-label">@L["TargetWeightKg"]</label>
+                        <div class="field-input"><InputNumber @bind-Value="_form.TargetWeight" step="0.1" /></div>
+                    </div>
+                </div>
+
+                <div class="grid-3">
+                    <div>
+                        <label class="field-label">@L["WorkoutDaysPerWeek"]</label>
+                        <div class="field-input"><InputNumber @bind-Value="_form.WorkoutDaysPerWeek" min="1" max="7" /></div>
+                    </div>
+                    <div>
+                        <label class="field-label">@L["WorkoutPlace"]</label>
+                        <div class="field-input"><InputText @bind-Value="_form.WorkoutPlace" /></div>
+                    </div>
+                    <div>
+                        <label class="field-label">@L["ActivityLevel"]</label>
+                        <div class="field-input"><InputText @bind-Value="_form.ActivityLevel" /></div>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div>
+                        <label class="field-label">@L["FitnessGoal"]</label>
+                        <div class="field-input"><InputText @bind-Value="_form.FitnessGoal" /></div>
+                    </div>
+                    <div>
+                        <label class="field-label">@L["ExperienceLevel"]</label>
+                        <div class="field-input"><InputText @bind-Value="_form.ExperienceLevel" /></div>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div>
+                        <label class="field-label"><InputCheckbox @bind-Value="_form.HasEquipment" /> @L["HasEquipment"]</label>
+                        @if (_form.HasEquipment)
+                        {
+                            <div class="field-input"><InputText @bind-Value="_form.EquipmentDetails" /></div>
+                        }
+                    </div>
+                    <div>
+                        <label class="field-label"><InputCheckbox @bind-Value="_form.HasInjuries" /> @L["HasInjuries"]</label>
+                        @if (_form.HasInjuries)
+                        {
+                            <div class="field-input"><InputText @bind-Value="_form.InjuryDetails" /></div>
+                        }
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div>
+                        <label class="field-label">@L["DietType"]</label>
+                        <div class="field-input"><InputText @bind-Value="_form.DietType" /></div>
+                    </div>
+                    <div>
+                        <label class="field-label">@L["SleepHours"]</label>
+                        <div class="field-input"><InputNumber @bind-Value="_form.SleepHours" step="0.25" min="0" max="24" /></div>
+                    </div>
+                </div>
+
+                <label class="field-label">@L["AssessmentNotes"]</label>
+                <div class="field-input"><InputTextArea @bind-Value="_form.Notes" rows="3" /></div>
+
+                @if (!string.IsNullOrEmpty(_formError))
+                {
+                    <p class="auth-error">@_formError</p>
+                }
+            </fieldset>
+        </EditForm>
+    </ChildContent>
+    <Footer>
+        <button class="btn btn-outline" @onclick="() => _modalOpen = false">@L["Close"]</button>
+        @if (!_readOnly)
+        {
+            <button class="btn btn-primary" type="submit" form="assessForm" disabled="@_saving">
+                @(_saving ? L["Loading"] : (_editingId.HasValue ? L["SaveChanges"] : L["Create"]))
+            </button>
+        }
+    </Footer>
+</Modal>
+
+<Modal IsOpen="_deleteModalOpen" Title="@L["Delete"]" IsOpenChanged="(v) => _deleteModalOpen = v">
+    <ChildContent>
+        @if (_pendingDelete != null)
+        {
+            <p>@string.Format(L["ConfirmDeleteAssessment"], _pendingDelete.UserFullName)</p>
+            <p class="muted small">@L["DeleteAssessmentNote"]</p>
+        }
+    </ChildContent>
+    <Footer>
+        <button class="btn btn-outline" @onclick="() => _deleteModalOpen = false">@L["Cancel"]</button>
+        <button class="btn btn-primary" @onclick="ExecuteDelete" disabled="@_deleting">
+            <Icon Name="delete" />
+            @(_deleting ? L["Loading"] : L["Delete"])
+        </button>
+    </Footer>
+</Modal>
+
+@code {
+    private bool _loading = true;
+    private bool _modalOpen;
+    private bool _deleteModalOpen;
+    private bool _readOnly;
+    private bool _saving;
+    private bool _deleting;
+
+    private List<AssessmentModel>? _items;
+    private AssessmentModel? _pendingDelete;
+    private long? _editingId;
+
+    private FormModel _form = new();
+    private string? _formError;
+
+    private int _page = 1;
+    private const int PageSize = 20;
+    private int _totalCount;
+    private int _totalPages = 1;
+    private string _search = "";
+    private CancellationTokenSource? _searchCts;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            var page = await AssessmentsApi.GetAllAsync(
+                page: _page, pageSize: PageSize,
+                search: string.IsNullOrWhiteSpace(_search) ? null : _search);
+            _items = page?.Items ?? new();
+            _totalCount = page?.TotalCount ?? 0;
+            _totalPages = Math.Max(1, page?.TotalPages ?? 1);
+        }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+        _loading = false;
+    }
+
+    private async Task OnSearchKeyUp(KeyboardEventArgs e)
+    {
+        _searchCts?.Cancel();
+        _searchCts = new CancellationTokenSource();
+        var ct = _searchCts.Token;
+        try
+        {
+            await Task.Delay(300, ct);
+            if (!ct.IsCancellationRequested) { _page = 1; await LoadAsync(); }
+        }
+        catch (TaskCanceledException) { }
+    }
+
+    private async Task ClearSearch() { _search = ""; _page = 1; await LoadAsync(); }
+    private async Task PrevPage() { if (_page > 1) { _page--; await LoadAsync(); } }
+    private async Task NextPage() { if (_page < _totalPages) { _page++; await LoadAsync(); } }
+
+    private void OpenCreate()
+    {
+        _editingId = null;
+        _readOnly = false;
+        _form = new FormModel { WorkoutDaysPerWeek = 3, WorkoutPlace = "Gym", ActivityLevel = "Medium" };
+        _formError = null;
+        _modalOpen = true;
+    }
+
+    private void OpenView(AssessmentModel a) { LoadIntoForm(a); _readOnly = true; _modalOpen = true; }
+    private void OpenEdit(AssessmentModel a) { LoadIntoForm(a); _readOnly = false; _modalOpen = true; }
+
+    private void LoadIntoForm(AssessmentModel a)
+    {
+        _editingId = a.Id;
+        _formError = null;
+        _form = new FormModel
+        {
+            UserId = a.UserId,
+            WorkoutDaysPerWeek = a.WorkoutDaysPerWeek,
+            WorkoutPlace = a.WorkoutPlace,
+            HasEquipment = a.HasEquipment,
+            EquipmentDetails = a.EquipmentDetails,
+            HasInjuries = a.HasInjuries,
+            InjuryDetails = a.InjuryDetails,
+            DietType = a.DietType,
+            SleepHours = a.SleepHours,
+            ActivityLevel = a.ActivityLevel,
+            FitnessGoal = a.FitnessGoal,
+            ExperienceLevel = a.ExperienceLevel,
+            CurrentWeight = a.CurrentWeight,
+            TargetWeight = a.TargetWeight,
+            Height = a.Height,
+            Age = a.Age,
+            Gender = a.Gender,
+            Notes = a.Notes
+        };
+    }
+
+    private async Task Save()
+    {
+        _formError = null;
+        if (string.IsNullOrWhiteSpace(_form.WorkoutPlace)) { _formError = L["PickWorkoutPlace"]; return; }
+        if (string.IsNullOrWhiteSpace(_form.ActivityLevel)) { _formError = L["PickActivity"]; return; }
+        if (!_editingId.HasValue && _form.UserId <= 0) { _formError = L["TraineeIdRequired"]; return; }
+
+        _saving = true;
+        try
+        {
+            var dto = new
+            {
+                _form.UserId,
+                _form.WorkoutDaysPerWeek,
+                _form.WorkoutPlace,
+                _form.HasEquipment,
+                _form.EquipmentDetails,
+                _form.HasInjuries,
+                _form.InjuryDetails,
+                _form.DietType,
+                _form.SleepHours,
+                _form.ActivityLevel,
+                _form.FitnessGoal,
+                _form.ExperienceLevel,
+                _form.CurrentWeight,
+                _form.TargetWeight,
+                _form.Height,
+                _form.Age,
+                _form.Gender,
+                _form.Notes
+            };
+
+            if (_editingId.HasValue)
+            {
+                await AssessmentsApi.UpdateAsync(_editingId.Value, dto);
+                Toasts.Success(L["AssessmentSaved"]);
+            }
+            else
+            {
+                await AssessmentsApi.CreateAsync(dto);
+                Toasts.Success(L["AssessmentCreated"]);
+            }
+            _modalOpen = false;
+            await LoadAsync();
+        }
+        catch (Exception ex) { _formError = ex.Message; }
+        _saving = false;
+    }
+
+    private void ConfirmDelete(AssessmentModel a) { _pendingDelete = a; _deleteModalOpen = true; }
+
+    private async Task ExecuteDelete()
+    {
+        if (_pendingDelete == null) return;
+        _deleting = true;
+        try
+        {
+            await AssessmentsApi.DeleteAsync(_pendingDelete.Id);
+            Toasts.Success(L["AssessmentDeleted"]);
+            _deleteModalOpen = false;
+            _pendingDelete = null;
+            await LoadAsync();
+        }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+        _deleting = false;
+    }
+
+    private class FormModel
+    {
+        public long UserId { get; set; }
+        public int WorkoutDaysPerWeek { get; set; } = 3;
+        public string WorkoutPlace { get; set; } = "Gym";
+        public bool HasEquipment { get; set; }
+        public string? EquipmentDetails { get; set; }
+        public bool HasInjuries { get; set; }
+        public string? InjuryDetails { get; set; }
+        public string? DietType { get; set; }
+        public decimal? SleepHours { get; set; }
+        public string ActivityLevel { get; set; } = "Medium";
+        public string? FitnessGoal { get; set; }
+        public string? ExperienceLevel { get; set; }
+        public decimal? CurrentWeight { get; set; }
+        public decimal? TargetWeight { get; set; }
+        public decimal? Height { get; set; }
+        public int? Age { get; set; }
+        public string? Gender { get; set; }
+        public string? Notes { get; set; }
+    }
+}

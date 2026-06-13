@@ -1,0 +1,475 @@
+@page "/admin/users"
+@page "/superadmin/users"
+@attribute [Authorize(Roles = "Admin,SuperAdmin")]
+@inject UsersClient UsersApi
+@inject GymClient GymsApi
+@inject AuthService AuthSvc
+@inject ToastService Toasts
+@inject IStringLocalizer<SharedResources> L
+
+<div class="page">
+    <header class="page-head">
+        <div>
+            <p class="label-caps muted">@(_isSuperAdmin ? "SUPER ADMIN" : "GYM ADMIN")</p>
+            <h1 class="page-title">@L["Users"]</h1>
+            @if (_currentUser != null && !_isSuperAdmin)
+            {
+                <p class="muted">@(_currentUser.GymName ?? $"Gym #{_currentUser.GymId}")</p>
+            }
+        </div>
+    </header>
+
+    @* Gym selector — SuperAdmin only *@
+    @if (_isSuperAdmin)
+    {
+        <section class="glass-card gym-context">
+            <label class="field-label">GYM CONTEXT</label>
+            <div class="field-input">
+                <Icon Name="fitness_center" />
+                <input type="text"
+                       maxlength="60"
+                       placeholder="@L["GymSearchPlaceholder"]"
+                       value="@_gymSearch"
+                       @oninput="OnGymSearchInput" />
+                @if (_gymFilter != null)
+                {
+                    <button class="icon-btn" @onclick="ClearGymFilter" title="Clear">
+                        <Icon Name="close" />
+                    </button>
+                }
+            </div>
+            @if (_gymOptions is { Count: > 0 } && _gymFilter == null)
+            {
+                <div class="lookup-list">
+                    @foreach (var g in _gymOptions)
+                    {
+                        <button type="button" class="lookup-row" @onclick="() => PickGym(g)">
+                            <Icon Name="fitness_center" />
+                            <span class="lookup-name">@g.Name</span>
+                            <span class="muted small">@g.Slug</span>
+                        </button>
+                    }
+                </div>
+            }
+            @if (_gymFilter != null)
+            {
+                <p class="muted small">Filtering by <strong>@_gymFilter.Name</strong></p>
+            }
+            else
+            {
+                <p class="muted small">Showing users from all gyms.</p>
+            }
+        </section>
+    }
+
+    <div class="filter-pills">
+        <button class="pill @(_filter == "all" ? "active" : "")" @onclick='() => SetFilter("all")'>ALL</button>
+        <button class="pill @(_filter == "pending" ? "active" : "")" @onclick='() => SetFilter("pending")'>PENDING</button>
+        <button class="pill @(_filter == "active" ? "active" : "")" @onclick='() => SetFilter("active")'>ACTIVE</button>
+    </div>
+
+    <div class="search-row glass-card">
+        <Icon Name="search" />
+        <input type="text" placeholder="@L["Search"]…" @bind="_search" @bind:event="oninput" @onkeyup="OnSearchKeyUp" />
+    </div>
+
+    @if (_loading)
+    {
+        <div class="glass-card" style="padding:var(--space-md);"><SkeletonRow Count="8" /></div>
+    }
+    else if (_users is { Count: > 0 })
+    {
+        <div class="player-list">
+            @foreach (var u in _users)
+            {
+                <div class="player-card glass-card">
+                    <div class="player-head">
+                        <div class="player-avatar">
+                            @if (!string.IsNullOrEmpty(u.ProfileImageUrl))
+                            {
+                                <img src="@u.ProfileImageUrl" alt="@u.FullName" />
+                            }
+                            else
+                            {
+                                <span>@Initials(u.FullName)</span>
+                            }
+                        </div>
+                        <div class="player-meta">
+                            <h3 class="player-name">@u.FullName</h3>
+                            <p class="player-phase">
+                                @u.Role
+                                @if (_isSuperAdmin && !string.IsNullOrEmpty(u.GymName))
+                                {
+                                    <span> · @u.GymName</span>
+                                }
+                            </p>
+                            <p class="muted small">@(u.Email ?? u.PhoneNumber) · @u.CreatedAt.ToString("yyyy-MM-dd")</p>
+                        </div>
+                        <span class="status-pill @(u.IsActive ? "active" : "inactive")">
+                            @(u.IsActive ? "ACTIVE" : "PENDING")
+                        </span>
+                    </div>
+
+                    <div class="user-actions">
+                        @if (!u.IsActive)
+                        {
+                            <button class="btn btn-primary small" @onclick="() => Approve(u)">
+                                <Icon Name="check_circle" /> Approve
+                            </button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-outline small" @onclick="() => Deactivate(u)" disabled="@(u.Id == _currentUser?.Id)">
+                                <Icon Name="block" /> Deactivate
+                            </button>
+                        }
+
+                        <button class="btn btn-outline small" @onclick="() => OpenEdit(u)">
+                            <Icon Name="edit" /> Edit
+                        </button>
+
+                        <button class="btn btn-ghost small" @onclick="() => ConfirmDelete(u)" disabled="@(u.Id == _currentUser?.Id)">
+                            <Icon Name="delete" /> Delete
+                        </button>
+
+                        <select class="role-select" value="@u.Role" @onchange="(e) => ChangeRole(u, e.Value?.ToString())">
+                            <option value="Trainee">Trainee</option>
+                            <option value="Coach">Coach</option>
+                            @if (_isSuperAdmin)
+                            {
+                                <option value="Admin">Admin</option>
+                                @* <option value="SuperAdmin">SuperAdmin</option> *@
+                            }
+                        </select>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="pager">
+            <button class="btn btn-outline small" @onclick="PrevPage" disabled="@(_page <= 1)">‹ Prev</button>
+            <span class="muted small">Page @_page of @_totalPages · @_totalCount users</span>
+            <button class="btn btn-outline small" @onclick="NextPage" disabled="@(_page >= _totalPages)">Next ›</button>
+        </div>
+    }
+    else
+    {
+        <p class="muted">No users match the current filter.</p>
+    }
+</div>
+
+<Modal IsOpen="_editModalOpen" Title="Edit User" IsOpenChanged="(v) => _editModalOpen = v">
+    <ChildContent>
+        <EditForm Model="_editForm" OnValidSubmit="SaveEdit" id="userEditForm">
+            <DataAnnotationsValidator />
+
+            <label class="field-label">FULL NAME *</label>
+            <div class="field-input">
+                <Icon Name="person" />
+                <InputText @bind-Value="_editForm.FullName" />
+            </div>
+
+            <div class="grid-2">
+                <div>
+                    <label class="field-label">PHONE NUMBER *</label>
+                    <div class="field-input">
+                        <Icon Name="call" />
+                        <InputText @bind-Value="_editForm.PhoneNumber" />
+                    </div>
+                </div>
+                <div>
+                    <label class="field-label">EMAIL</label>
+                    <div class="field-input">
+                        <Icon Name="mail" />
+                        <InputText @bind-Value="_editForm.Email" />
+                    </div>
+                </div>
+            </div>
+
+            <label class="field-label">PROFILE IMAGE URL</label>
+            <div class="field-input">
+                <Icon Name="image" />
+                <InputText @bind-Value="_editForm.ProfileImageUrl" placeholder="/uploads/users/…" />
+            </div>
+
+            <label class="field-label">STATUS</label>
+            <div class="field-input plain">
+                <label class="toggle-row">
+                    <InputCheckbox @bind-Value="_editForm.IsActive" /> <span>Active</span>
+                </label>
+            </div>
+
+            @if (!string.IsNullOrEmpty(_editError))
+            {
+                <p class="auth-error">@_editError</p>
+            }
+        </EditForm>
+    </ChildContent>
+    <Footer>
+        <button class="btn btn-outline" @onclick="() => _editModalOpen = false">Cancel</button>
+        <button class="btn btn-primary" type="submit" form="userEditForm" disabled="@_savingEdit">
+            @(_savingEdit ? "Saving…" : "Save Changes")
+        </button>
+    </Footer>
+</Modal>
+
+<Modal IsOpen="_deleteModalOpen" Title="Delete User" IsOpenChanged="(v) => _deleteModalOpen = v">
+    <ChildContent>
+        @if (_pendingDelete != null)
+        {
+            <p>Permanently delete <strong>@_pendingDelete.FullName</strong>?</p>
+            <p class="muted small">@(_pendingDelete.Email ?? _pendingDelete.PhoneNumber)</p>
+            <p class="muted small">This cannot be undone. The delete is refused if the user owns workout/diet plans, subscriptions, attendance or progress logs.</p>
+        }
+    </ChildContent>
+    <Footer>
+        <button class="btn btn-outline" @onclick="() => _deleteModalOpen = false">Cancel</button>
+        <button class="btn btn-primary" @onclick="ExecuteDelete" disabled="@_deleting">
+            <Icon Name="delete" />
+            @(_deleting ? "Deleting…" : "Delete")
+        </button>
+    </Footer>
+</Modal>
+
+@code {
+    private bool _loading = true;
+    private bool _isSuperAdmin;
+    private UserInfo? _currentUser;
+
+    private List<ManagedUserModel>? _users;
+    private int _page = 1;
+    private const int PageSize = 20;
+    private int _totalCount;
+    private int _totalPages = 1;
+
+    private string _filter = "all";
+    private string _search = "";
+    private CancellationTokenSource? _searchCts;
+
+    // SuperAdmin gym selector
+    private string _gymSearch = "";
+    private List<GymLookupModel>? _gymOptions;
+    private GymLookupModel? _gymFilter;
+    private CancellationTokenSource? _gymSearchCts;
+
+    // Edit/Delete modal state
+    private bool _editModalOpen;
+    private bool _savingEdit;
+    private bool _deleteModalOpen;
+    private bool _deleting;
+    private long? _editingId;
+    private ManagedUserModel? _pendingDelete;
+    private UserEditForm _editForm = new();
+    private string? _editError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _currentUser = await AuthSvc.GetCurrentUserAsync();
+        _isSuperAdmin = _currentUser?.Role == "SuperAdmin";
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            bool? activeFilter = _filter switch
+            {
+                "active" => true,
+                "pending" => false,
+                _ => null
+            };
+
+            var page = await UsersApi.GetAllAsync(
+                page: _page,
+                pageSize: PageSize,
+                search: string.IsNullOrWhiteSpace(_search) ? null : _search,
+                isActive: activeFilter,
+                gymId: _isSuperAdmin ? _gymFilter?.Id : null);
+
+            _users = page?.Items ?? new();
+            _totalCount = page?.TotalCount ?? 0;
+            _totalPages = Math.Max(1, page?.TotalPages ?? 1);
+        }
+        catch (Exception ex) { Toasts.Error("Load failed: " + ex.Message); }
+        _loading = false;
+    }
+
+    private void SetFilter(string filter)
+    {
+        _filter = filter;
+        _page = 1;
+        _ = LoadAsync();
+    }
+
+    private async Task OnSearchKeyUp(KeyboardEventArgs e)
+    {
+        _searchCts?.Cancel();
+        _searchCts = new CancellationTokenSource();
+        var ct = _searchCts.Token;
+        try
+        {
+            await Task.Delay(300, ct);
+            if (!ct.IsCancellationRequested)
+            {
+                _page = 1;
+                await LoadAsync();
+            }
+        }
+        catch (TaskCanceledException) { }
+    }
+
+    private async Task PrevPage() { if (_page > 1) { _page--; await LoadAsync(); } }
+    private async Task NextPage() { if (_page < _totalPages) { _page++; await LoadAsync(); } }
+
+    private async Task Approve(ManagedUserModel u)
+    {
+        try
+        {
+            var updated = await UsersApi.SetActiveAsync(u.Id, true);
+            if (updated != null) { var i = _users!.FindIndex(x => x.Id == u.Id); if (i >= 0) _users[i] = updated; }
+            Toasts.Success($"{u.FullName} approved");
+        }
+        catch (Exception ex) { Toasts.Error("Approve failed: " + ex.Message); }
+    }
+
+    private async Task Deactivate(ManagedUserModel u)
+    {
+        try
+        {
+            var updated = await UsersApi.SetActiveAsync(u.Id, false);
+            if (updated != null) { var i = _users!.FindIndex(x => x.Id == u.Id); if (i >= 0) _users[i] = updated; }
+            Toasts.Info($"{u.FullName} deactivated");
+        }
+        catch (Exception ex) { Toasts.Error("Deactivate failed: " + ex.Message); }
+    }
+
+    private async Task ChangeRole(ManagedUserModel u, string? newRole)
+    {
+        if (string.IsNullOrEmpty(newRole) || newRole == u.Role) return;
+        try
+        {
+            var updated = await UsersApi.ChangeRoleAsync(u.Id, newRole);
+            if (updated != null) { var i = _users!.FindIndex(x => x.Id == u.Id); if (i >= 0) _users[i] = updated; }
+            Toasts.Success($"{u.FullName} → {newRole}");
+        }
+        catch (Exception ex) { Toasts.Error("Role change failed: " + ex.Message); }
+    }
+
+    private async Task OnGymSearchInput(ChangeEventArgs e)
+    {
+        _gymSearch = e.Value?.ToString() ?? string.Empty;
+        _gymSearchCts?.Cancel();
+        _gymSearchCts = new CancellationTokenSource();
+        var token = _gymSearchCts.Token;
+
+        if (_gymSearch.Length < 2) { _gymOptions = null; return; }
+
+        try
+        {
+            await Task.Delay(200, token);
+            if (token.IsCancellationRequested) return;
+            _gymOptions = await GymsApi.LookupAsync(_gymSearch);
+        }
+        catch (TaskCanceledException) { }
+        catch (Exception ex) { Toasts.Error("Gym lookup failed: " + ex.Message); }
+    }
+
+    private async Task PickGym(GymLookupModel g)
+    {
+        _gymFilter = g;
+        _gymSearch = g.Name;
+        _gymOptions = null;
+        _page = 1;
+        await LoadAsync();
+    }
+
+    private async Task ClearGymFilter()
+    {
+        _gymFilter = null;
+        _gymSearch = "";
+        _page = 1;
+        await LoadAsync();
+    }
+
+    private void OpenEdit(ManagedUserModel u)
+    {
+        _editingId = u.Id;
+        _editForm = new UserEditForm
+        {
+            FullName = u.FullName,
+            PhoneNumber = u.PhoneNumber,
+            Email = u.Email,
+            ProfileImageUrl = u.ProfileImageUrl,
+            IsActive = u.IsActive
+        };
+        _editError = null;
+        _editModalOpen = true;
+    }
+
+    private async Task SaveEdit()
+    {
+        if (!_editingId.HasValue) return;
+        _editError = null;
+        _savingEdit = true;
+        try
+        {
+            var updated = await UsersApi.UpdateAsync(_editingId.Value, new
+            {
+                _editForm.FullName,
+                _editForm.PhoneNumber,
+                _editForm.Email,
+                _editForm.ProfileImageUrl,
+                _editForm.IsActive
+            });
+            if (updated != null)
+            {
+                var i = _users!.FindIndex(x => x.Id == _editingId.Value);
+                if (i >= 0) _users[i] = updated;
+            }
+            Toasts.Success("User updated");
+            _editModalOpen = false;
+        }
+        catch (Exception ex) { _editError = ex.Message; }
+        _savingEdit = false;
+    }
+
+    private void ConfirmDelete(ManagedUserModel u)
+    {
+        _pendingDelete = u;
+        _deleteModalOpen = true;
+    }
+
+    private async Task ExecuteDelete()
+    {
+        if (_pendingDelete == null) return;
+        _deleting = true;
+        try
+        {
+            await UsersApi.DeleteAsync(_pendingDelete.Id);
+            Toasts.Success($"Deleted {_pendingDelete.FullName}");
+            _deleteModalOpen = false;
+            _pendingDelete = null;
+            await LoadAsync();
+        }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+        _deleting = false;
+    }
+
+    private static string Initials(string name) =>
+        string.IsNullOrWhiteSpace(name) ? "?" :
+        string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => p[0])).ToUpper();
+
+    private class UserEditForm
+    {
+        [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.MaxLength(150)]
+        public string FullName { get; set; } = "";
+        [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.MaxLength(40)]
+        public string PhoneNumber { get; set; } = "";
+        [System.ComponentModel.DataAnnotations.EmailAddress, System.ComponentModel.DataAnnotations.MaxLength(150)]
+        public string? Email { get; set; }
+        public string? ProfileImageUrl { get; set; }
+        public bool IsActive { get; set; } = true;
+    }
+}

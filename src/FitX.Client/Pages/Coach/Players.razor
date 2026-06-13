@@ -1,0 +1,50 @@
+@page "/coach/players"
+@attribute [Authorize(Roles = "Coach,Admin,SuperAdmin")]
+
+<div class="page">
+    <header class="page-head">
+        <h1 class="page-title">My Players</h1>
+        <button class="btn btn-primary"><Icon Name="person_add" /> NEW PLAYER</button>
+    </header>
+
+    <div class="search-row glass-card">
+        <Icon Name="search" />
+        <input type="text" placeholder="Search athletes..." @bind="_search" @bind:event="oninput" />
+    </div>
+
+    <div class="filter-pills">
+        <button class="pill @(_filter == "all" ? "active" : "")" @onclick='() => _filter = "all"'>ALL</button>
+        <button class="pill @(_filter == "active" ? "active" : "")" @onclick='() => _filter = "active"'>ACTIVE</button>
+        <button class="pill @(_filter == "expired" ? "active" : "")" @onclick='() => _filter = "expired"'>EXPIRED</button>
+    </div>
+
+    <div class="player-list">
+        @foreach (var p in Filtered)
+        {
+            <PlayerCard FullName="@p.FullName" Phase="@p.Phase" IsActive="@p.IsActive"
+                        LastWorkout="@p.LastWorkout" Adherence="@p.Adherence"
+                        Note="@p.Note" NoteIcon="@p.NoteIcon" />
+        }
+    </div>
+</div>
+
+@code {
+    private string _search = "";
+    private string _filter = "all";
+
+    private record PlayerSeed(string FullName, string Phase, bool IsActive, string LastWorkout, int Adherence, string? Note, string? NoteIcon);
+    private readonly List<PlayerSeed> _players = new()
+    {
+        new("Alex Miller", "BULKING PHASE", true, "Today, 08:30 AM", 94, "12 Session streak", "history"),
+        new("Sarah Chen", "FAT LOSS", false, "3 Days ago", 62, "Missing check-ins", "warning"),
+        new("James Knight", "STRENGTH GAIN", true, "Yesterday", 100, "All targets met", "check_circle"),
+        new("Lily Wong", "MAINTAIN", true, "Today, 06:15 AM", 88, "Morning routine regular", "schedule")
+    };
+
+    private IEnumerable<PlayerSeed> Filtered =>
+        _players
+            .Where(p => string.IsNullOrWhiteSpace(_search) || p.FullName.Contains(_search, StringComparison.OrdinalIgnoreCase))
+            .Where(p => _filter == "all"
+                        || (_filter == "active" && p.IsActive)
+                        || (_filter == "expired" && !p.IsActive));
+}

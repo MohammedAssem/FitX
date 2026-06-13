@@ -1,0 +1,604 @@
+@page "/coach/workout-exercises"
+@page "/admin/workout-exercises"
+@page "/superadmin/workout-exercises"
+@attribute [Authorize(Roles = "Coach,Admin,SuperAdmin")]
+@inject WorkoutClient WorkoutsApi
+@inject ExerciseClient ExercisesApi
+@inject ToastService Toasts
+@inject IStringLocalizer<SharedResources> L
+
+<div class="page">
+    <header class="page-head">
+        <div>
+            <h1 class="page-title">@L["WorkoutExercises"]</h1>
+            <p class="muted">@L["WorkoutExercisesSub"]</p>
+        </div>
+        <button class="btn btn-primary" @onclick="OpenCreate">
+            <Icon Name="add" /> @L["NewLine"]
+        </button>
+    </header>
+
+    <div class="grid-2">
+        <div class="search-row glass-card">
+            <Icon Name="search" />
+            <input type="text" placeholder="@L["Search"] (@L["WeSearchHint"])"
+                   @bind="_search" @bind:event="oninput" @onkeyup="OnSearchKeyUp" />
+            @if (!string.IsNullOrEmpty(_search))
+            {
+                <button class="icon-btn" @onclick="ClearSearch"><Icon Name="close" /></button>
+            }
+        </div>
+        <div class="search-row glass-card">
+            <Icon Name="filter_alt" />
+            <DropdownSelect TValue="long"
+                            Value="_planFilter"
+                            ValueChanged="OnPlanFilterPicked"
+                            Options="PlanFilterOptions"
+                            Placeholder="@L["AllPlans"]"
+                            Searchable="true" />
+            <DropdownSelect TValue="long"
+                            Value="_dayFilter"
+                            ValueChanged="OnDayFilterPicked"
+                            Options="DayFilterOptions"
+                            Placeholder="@L["AllDays"]"
+                            Searchable="true" />
+        </div>
+    </div>
+
+    @if (_loading)
+    {
+        <div class="we-grid">
+            <SkeletonCard Count="6" />
+        </div>
+    }
+    else if (_items is { Count: > 0 })
+    {
+        <div class="we-grid">
+            @foreach (var w in _items)
+            {
+                <article class="we-card glass-card">
+                    <div class="we-card-head">
+                        <div class="we-cover">
+                            @if (!string.IsNullOrEmpty(w.ExerciseImageUrl))
+                            {
+                                <img src="@w.ExerciseImageUrl" alt="@w.ExerciseName" />
+                            }
+                            else
+                            {
+                                <Icon Name="fitness_center" />
+                            }
+                        </div>
+                        <div class="we-title">
+                            <h3>@w.ExerciseName</h3>
+                            <p class="muted small">
+                                @(w.DayName ?? "—") · @(w.PlanTitle ?? $"#{w.WorkoutPlanId}")
+                                @if (!string.IsNullOrEmpty(w.GymName)) { <span>· @w.GymName</span> }
+                            </p>
+                        </div>
+                        <div class="we-order"><Icon Name="sort" />@w.SortOrder</div>
+                    </div>
+
+                    @if (w.SetTargets is { Count: > 0 })
+                    {
+                        <div class="set-grid">
+                            @foreach (var s in w.SetTargets.OrderBy(x => x.SetNumber))
+                            {
+                                <div class="set-pill">
+                                    <span class="set-num">@s.SetNumber</span>
+                                    <span class="set-weight">@(s.TargetWeight?.ToString("0.##") ?? "—")<small>@L["KgShort"]</small></span>
+                                    <span class="set-reps">×@(s.TargetReps ?? w.Reps)</span>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="we-stats">
+                            <div class="stat"><span class="label">@L["SetsCaps"]</span><span class="value">@w.Sets</span></div>
+                            <div class="stat"><span class="label">@L["RepsCaps"]</span><span class="value">@w.Reps</span></div>
+                            @if (w.Weight.HasValue)
+                            {
+                                <div class="stat"><span class="label">@L["KgShort"]</span><span class="value">@w.Weight</span></div>
+                            }
+                            @if (w.RestSeconds.HasValue)
+                            {
+                                <div class="stat"><span class="label">@L["RestCaps"]</span><span class="value">@w.RestSeconds<small>s</small></span></div>
+                            }
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrEmpty(w.Notes))
+                    {
+                        <p class="muted small we-notes">"@w.Notes"</p>
+                    }
+                    <div class="we-actions">
+                        <button class="btn btn-outline small" @onclick="() => OpenEdit(w)">
+                            <Icon Name="edit" /> @L["Edit"]
+                        </button>
+                        <button class="btn btn-ghost small" @onclick="() => ConfirmDelete(w)">
+                            <Icon Name="delete" /> @L["Delete"]
+                        </button>
+                    </div>
+                </article>
+            }
+        </div>
+
+        <div class="pager">
+            <button class="btn btn-outline small" @onclick="PrevPage" disabled="@(_page <= 1)">‹ @L["Prev"]</button>
+            <span class="muted small">@L["Page"] @_page / @_totalPages · @_totalCount</span>
+            <button class="btn btn-outline small" @onclick="NextPage" disabled="@(_page >= _totalPages)">@L["Next"] ›</button>
+        </div>
+    }
+    else
+    {
+        <p class="muted">@L["NoWorkoutExercises"]</p>
+    }
+</div>
+
+<Modal IsOpen="_modalOpen" Title="@(_editingId.HasValue ? L["EditLine"] : L["NewLine"])" IsOpenChanged="(v) => _modalOpen = v">
+    <ChildContent>
+        <EditForm Model="_form" OnValidSubmit="Save" id="lineForm">
+            <DataAnnotationsValidator />
+
+            <div class="grid-2">
+                <div>
+                    <label class="field-label">@L["Plan"] *</label>
+                    <DropdownSelect TValue="long"
+                                    Value="_form.PlanId"
+                                    ValueChanged="OnFormPlanPicked"
+                                    Options="FormPlanOptions"
+                                    Placeholder="@L["SelectDots"]"
+                                    Icon="fitness_center"
+                                    Searchable="true" />
+                </div>
+                <div>
+                    <label class="field-label">@L["DayLabel"] *</label>
+                    <DropdownSelect TValue="long"
+                                    Value="_form.WorkoutDayId"
+                                    ValueChanged="v => _form.WorkoutDayId = v"
+                                    Options="FormDayOptions"
+                                    Placeholder="@L["SelectDots"]"
+                                    Icon="today"
+                                    Searchable="true" />
+                </div>
+            </div>
+
+            <label class="field-label">@L["ExerciseLabel"] *</label>
+            <DropdownSelect TValue="long"
+                            Value="_form.ExerciseId"
+                            ValueChanged="v => _form.ExerciseId = v"
+                            Options="FormExerciseOptions"
+                            Placeholder="@L["SelectExercise"]"
+                            Icon="exercise"
+                            Searchable="true"
+                            SearchPlaceholder="@L["ExerciseSearchHint"]" />
+
+            <!-- Mode toggle: regular weight vs per-set -->
+            <div class="mode-toggle">
+                <button type="button" class="@(_form.PerSet ? "" : "active")" @onclick="() => SwitchMode(false)">
+                    <Icon Name="repeat" /> @L["RegularWeight"]
+                </button>
+                <button type="button" class="@(_form.PerSet ? "active" : "")" @onclick="() => SwitchMode(true)">
+                    <Icon Name="linear_scale" /> @L["PerSetWeights"]
+                </button>
+            </div>
+
+            @if (!_form.PerSet)
+            {
+                <div class="grid-3">
+                    <div>
+                        <label class="field-label">@L["SetsCaps"]</label>
+                        <div class="field-input"><InputNumber @bind-Value="_form.Sets" min="1" /></div>
+                    </div>
+                    <div>
+                        <label class="field-label">@L["RepsCaps"]</label>
+                        <div class="field-input"><InputNumber @bind-Value="_form.Reps" min="0" /></div>
+                    </div>
+                    <div>
+                        <label class="field-label">@L["WeightKg"]</label>
+                        <div class="field-input"><InputNumber @bind-Value="_form.Weight" step="0.5" /></div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="grid-2">
+                    <div>
+                        <label class="field-label">@L["RepsDefault"]</label>
+                        <div class="field-input"><InputNumber @bind-Value="_form.Reps" min="0" /></div>
+                    </div>
+                    <div>
+                        <label class="field-label">@L["RestSeconds"]</label>
+                        <div class="field-input"><InputNumber @bind-Value="_form.RestSeconds" min="0" /></div>
+                    </div>
+                </div>
+
+                <h4 class="section-head" style="margin-top:var(--space-md);">@L["SetByWeight"]</h4>
+                <div class="set-editor">
+                    @for (var i = 0; i < _form.SetRows.Count; i++)
+                    {
+                        var idx = i;
+                        <div class="set-editor-row">
+                            <span class="badge">@(idx + 1)</span>
+                            <div class="field-input plain grow">
+                                <Icon Name="fitness_center" />
+                                <InputNumber @bind-Value="_form.SetRows[idx].TargetWeight" step="0.5" placeholder="@L["WeightKgPh"]" />
+                                <span class="suffix">@L["KgShort"]</span>
+                            </div>
+                            <div class="field-input plain">
+                                <Icon Name="repeat_one" />
+                                <InputNumber @bind-Value="_form.SetRows[idx].TargetReps" min="0" placeholder="@L["RepsLower"]" />
+                            </div>
+                            <button type="button" class="icon-btn" @onclick="() => RemoveSet(idx)" title="@L["Remove"]">
+                                <Icon Name="close" />
+                            </button>
+                        </div>
+                    }
+                </div>
+                <button type="button" class="btn btn-ghost small" @onclick="AddSet">
+                    <Icon Name="add" /> @L["AddSet"]
+                </button>
+            }
+
+            @if (!_form.PerSet)
+            {
+                <div class="grid-2">
+                    <div>
+                        <label class="field-label">@L["RestSeconds"]</label>
+                        <div class="field-input"><InputNumber @bind-Value="_form.RestSeconds" min="0" /></div>
+                    </div>
+                    <div>
+                        <label class="field-label">@L["SortOrder"]</label>
+                        <div class="field-input"><InputNumber @bind-Value="_form.SortOrder" /></div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <label class="field-label">@L["SortOrder"]</label>
+                <div class="field-input"><InputNumber @bind-Value="_form.SortOrder" /></div>
+            }
+
+            <label class="field-label">@L["Notes"]</label>
+            <div class="field-input">
+                <Icon Name="notes" />
+                <InputTextArea @bind-Value="_form.Notes" rows="2" placeholder="@L["NotesPh"]" />
+            </div>
+
+            @if (!string.IsNullOrEmpty(_formError))
+            {
+                <p class="auth-error">@_formError</p>
+            }
+        </EditForm>
+    </ChildContent>
+    <Footer>
+        <button class="btn btn-outline" @onclick="() => _modalOpen = false">@L["Cancel"]</button>
+        <button class="btn btn-primary" type="submit" form="lineForm" disabled="@_saving">
+            @(_saving ? L["Loading"] : (_editingId.HasValue ? L["SaveChanges"] : L["Create"]))
+        </button>
+    </Footer>
+</Modal>
+
+<Modal IsOpen="_deleteModalOpen" Title="@L["Delete"]" IsOpenChanged="(v) => _deleteModalOpen = v">
+    <ChildContent>
+        @if (_pendingDelete != null)
+        {
+            <p>@string.Format(L["ConfirmDeleteLine"], _pendingDelete.ExerciseName, _pendingDelete.DayName)</p>
+            <p class="muted small">@L["DeleteLineWarning"]</p>
+        }
+    </ChildContent>
+    <Footer>
+        <button class="btn btn-outline" @onclick="() => _deleteModalOpen = false">@L["Cancel"]</button>
+        <button class="btn btn-primary" @onclick="ExecuteDelete" disabled="@_deleting">
+            <Icon Name="delete" />
+            @(_deleting ? L["Loading"] : L["Delete"])
+        </button>
+    </Footer>
+</Modal>
+
+@code {
+    private bool _loading = true;
+    private bool _modalOpen;
+    private bool _deleteModalOpen;
+    private bool _saving;
+    private bool _deleting;
+
+    private List<WorkoutExerciseListItemModel>? _items;
+    private List<WorkoutPlanModel>? _plans;
+    private List<WorkoutDayListItemModel>? _allDays;
+    private List<ExerciseModel>? _exercises;
+    private WorkoutExerciseListItemModel? _pendingDelete;
+    private long? _editingId;
+
+    private LineForm _form = new();
+    private List<WorkoutDayListItemModel> _formDays = new();
+    private string? _formError;
+
+    private int _page = 1;
+    private const int PageSize = 20;
+    private int _totalCount;
+    private int _totalPages = 1;
+    private string _search = "";
+    private long _planFilter;
+    private long _dayFilter;
+    private CancellationTokenSource? _searchCts;
+
+    private IEnumerable<WorkoutDayListItemModel> DaysForFilter =>
+        _allDays?.Where(d => _planFilter == 0 || d.WorkoutPlanId == _planFilter) ?? Enumerable.Empty<WorkoutDayListItemModel>();
+
+    private IReadOnlyList<DropdownOption<long>> PlanFilterOptions =>
+        ((IEnumerable<DropdownOption<long>>)new[] { new DropdownOption<long>(0, L["AllPlans"]) })
+            .Concat(_plans?.Select(p => new DropdownOption<long>(p.Id, p.Title)) ?? Enumerable.Empty<DropdownOption<long>>())
+            .ToList();
+
+    private IReadOnlyList<DropdownOption<long>> DayFilterOptions =>
+        ((IEnumerable<DropdownOption<long>>)new[] { new DropdownOption<long>(0, L["AllDays"]) })
+            .Concat(DaysForFilter.Select(d => new DropdownOption<long>(d.Id, d.DayName, SubLabel: d.PlanTitle)))
+            .ToList();
+
+    private IReadOnlyList<DropdownOption<long>> FormPlanOptions =>
+        _plans?.Select(p => new DropdownOption<long>(p.Id, p.Title)).ToList()
+            ?? new List<DropdownOption<long>>();
+
+    private IReadOnlyList<DropdownOption<long>> FormDayOptions =>
+        _formDays.Select(d => new DropdownOption<long>(d.Id, d.DayName)).ToList();
+
+    private IReadOnlyList<DropdownOption<long>> FormExerciseOptions =>
+        _exercises?
+            .Select(e => new DropdownOption<long>(
+                e.Id,
+                e.Name,
+                SubLabel: e.TargetMuscle))
+            .ToList()
+        ?? new List<DropdownOption<long>>();
+
+    private async Task OnPlanFilterPicked(long v) { _planFilter = v; await OnPlanFilterChanged(); }
+    private async Task OnDayFilterPicked(long v)  { _dayFilter = v; await ReloadOnFilter(); }
+    private void OnFormPlanPicked(long v) { _form.PlanId = v; OnFormPlanChanged(); }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Task.WhenAll(LoadPlansAsync(), LoadDaysAsync(), LoadExercisesAsync());
+        await LoadAsync();
+    }
+
+    private async Task LoadPlansAsync()
+    {
+        try { _plans = (await WorkoutsApi.GetAllAsync(pageSize: 200))?.Items ?? new(); }
+        catch (Exception ex) { Toasts.Error("Plans: " + ex.Message); }
+    }
+    private async Task LoadDaysAsync()
+    {
+        try { _allDays = (await WorkoutsApi.GetDaysAsync(pageSize: 500))?.Items ?? new(); }
+        catch (Exception ex) { Toasts.Error("Days: " + ex.Message); }
+    }
+    private async Task LoadExercisesAsync()
+    {
+        try { _exercises = (await ExercisesApi.GetAllAsync(pageSize: 500))?.Items ?? new(); }
+        catch (Exception ex) { Toasts.Error("Exercises: " + ex.Message); }
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            var page = await WorkoutsApi.GetExerciseLinesAsync(
+                page: _page, pageSize: PageSize,
+                search: string.IsNullOrWhiteSpace(_search) ? null : _search,
+                dayId: _dayFilter == 0 ? null : _dayFilter,
+                planId: (_planFilter != 0 && _dayFilter == 0) ? _planFilter : null);
+            _items = page?.Items ?? new();
+            _totalCount = page?.TotalCount ?? 0;
+            _totalPages = Math.Max(1, page?.TotalPages ?? 1);
+        }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+        _loading = false;
+    }
+
+    private async Task OnSearchKeyUp(KeyboardEventArgs e)
+    {
+        _searchCts?.Cancel();
+        _searchCts = new CancellationTokenSource();
+        var ct = _searchCts.Token;
+        try
+        {
+            await Task.Delay(300, ct);
+            if (!ct.IsCancellationRequested) { _page = 1; await LoadAsync(); }
+        }
+        catch (TaskCanceledException) { }
+    }
+
+    private async Task ClearSearch() { _search = ""; _page = 1; await LoadAsync(); }
+    private async Task OnPlanFilterChanged() { _dayFilter = 0; _page = 1; await LoadAsync(); }
+    private async Task ReloadOnFilter() { _page = 1; await LoadAsync(); }
+    private async Task PrevPage() { if (_page > 1) { _page--; await LoadAsync(); } }
+    private async Task NextPage() { if (_page < _totalPages) { _page++; await LoadAsync(); } }
+
+    private void OpenCreate()
+    {
+        _editingId = null;
+        _form = new LineForm
+        {
+            PlanId = _planFilter == 0 ? 0 : _planFilter,
+            WorkoutDayId = _dayFilter == 0 ? 0 : _dayFilter,
+            Sets = 3,
+            Reps = 10,
+            SortOrder = (_items?.Where(x => x.WorkoutDayId == _dayFilter).Select(x => x.SortOrder).DefaultIfEmpty(0).Max() ?? 0) + 1
+        };
+        RefreshFormDays();
+        _formError = null;
+        _modalOpen = true;
+    }
+
+    private async Task OpenEdit(WorkoutExerciseListItemModel w)
+    {
+        _editingId = w.Id;
+        _formError = null;
+        _modalOpen = true;
+
+        // Fetch full record (the list endpoint already includes SetTargets but be defensive).
+        WorkoutExerciseListItemModel? full = w;
+        try { full = await WorkoutsApi.GetExerciseLineAsync(w.Id) ?? w; }
+        catch { /* keep summary */ }
+
+        var perSet = full?.SetTargets is { Count: > 0 };
+        _form = new LineForm
+        {
+            PlanId = w.WorkoutPlanId,
+            WorkoutDayId = w.WorkoutDayId,
+            ExerciseId = w.ExerciseId,
+            Sets = w.Sets,
+            Reps = w.Reps,
+            Weight = w.Weight,
+            RestSeconds = w.RestSeconds,
+            Notes = w.Notes,
+            SortOrder = w.SortOrder,
+            PerSet = perSet,
+            SetRows = perSet
+                ? full!.SetTargets.OrderBy(s => s.SetNumber)
+                    .Select(s => new SetRow { TargetWeight = s.TargetWeight, TargetReps = s.TargetReps })
+                    .ToList()
+                : new()
+        };
+        RefreshFormDays();
+    }
+
+    private void OnFormPlanChanged()
+    {
+        RefreshFormDays();
+        if (_form.WorkoutDayId != 0 && !_formDays.Any(d => d.Id == _form.WorkoutDayId))
+            _form.WorkoutDayId = 0;
+    }
+
+    private void RefreshFormDays() =>
+        _formDays = (_allDays ?? new()).Where(d => d.WorkoutPlanId == _form.PlanId).OrderBy(d => d.SortOrder).ToList();
+
+    private void SwitchMode(bool perSet)
+    {
+        if (_form.PerSet == perSet) return;
+        _form.PerSet = perSet;
+        if (perSet && _form.SetRows.Count == 0)
+        {
+            // Pre-fill rows from current Sets count + single weight.
+            var count = Math.Max(1, _form.Sets);
+            for (int i = 0; i < count; i++)
+                _form.SetRows.Add(new SetRow { TargetWeight = _form.Weight, TargetReps = _form.Reps });
+        }
+    }
+
+    private void AddSet() => _form.SetRows.Add(new SetRow
+    {
+        TargetWeight = _form.SetRows.LastOrDefault()?.TargetWeight,
+        TargetReps   = _form.SetRows.LastOrDefault()?.TargetReps ?? _form.Reps
+    });
+    private void RemoveSet(int i) { if (i >= 0 && i < _form.SetRows.Count) _form.SetRows.RemoveAt(i); }
+
+    private async Task Save()
+    {
+        _formError = null;
+        if (_form.PlanId <= 0) { _formError = L["PickPlan"]; return; }
+        if (_form.WorkoutDayId <= 0) { _formError = L["PickDay"]; return; }
+        if (_form.ExerciseId <= 0) { _formError = L["PickExercise"]; return; }
+
+        if (_form.PerSet && _form.SetRows.Count == 0) { _formError = L["AtLeastOneSet"]; return; }
+
+        _saving = true;
+        try
+        {
+            object dto;
+            if (_form.PerSet)
+            {
+                dto = new
+                {
+                    _form.WorkoutDayId,
+                    _form.ExerciseId,
+                    Sets = _form.SetRows.Count,
+                    _form.Reps,
+                    Weight = (decimal?)null,
+                    _form.RestSeconds,
+                    _form.Notes,
+                    _form.SortOrder,
+                    SetTargets = _form.SetRows.Select((s, i) => new
+                    {
+                        SetNumber = i + 1,
+                        s.TargetReps,
+                        s.TargetWeight
+                    }).ToList()
+                };
+            }
+            else
+            {
+                dto = new
+                {
+                    _form.WorkoutDayId,
+                    _form.ExerciseId,
+                    _form.Sets,
+                    _form.Reps,
+                    _form.Weight,
+                    _form.RestSeconds,
+                    _form.Notes,
+                    _form.SortOrder,
+                    SetTargets = new List<object>() // empty list = clear per-set targets
+                };
+            }
+
+            if (_editingId.HasValue)
+            {
+                await WorkoutsApi.UpdateExerciseLineAsync(_editingId.Value, dto);
+                Toasts.Success(L["LineUpdated"]);
+            }
+            else
+            {
+                await WorkoutsApi.CreateExerciseLineAsync(dto);
+                Toasts.Success(L["LineAdded"]);
+            }
+            _modalOpen = false;
+            await LoadAsync();
+        }
+        catch (Exception ex) { _formError = ex.Message; }
+        _saving = false;
+    }
+
+    private void ConfirmDelete(WorkoutExerciseListItemModel w)
+    {
+        _pendingDelete = w;
+        _deleteModalOpen = true;
+    }
+
+    private async Task ExecuteDelete()
+    {
+        if (_pendingDelete == null) return;
+        _deleting = true;
+        try
+        {
+            await WorkoutsApi.DeleteExerciseLineAsync(_pendingDelete.Id);
+            Toasts.Success(L["LineDeleted"]);
+            _deleteModalOpen = false;
+            _pendingDelete = null;
+            await LoadAsync();
+        }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+        _deleting = false;
+    }
+
+    private class LineForm
+    {
+        public long PlanId { get; set; }
+        public long WorkoutDayId { get; set; }
+        public long ExerciseId { get; set; }
+        public int Sets { get; set; } = 3;
+        public int Reps { get; set; } = 10;
+        public decimal? Weight { get; set; }
+        public int? RestSeconds { get; set; }
+        public string? Notes { get; set; }
+        public int SortOrder { get; set; }
+        public bool PerSet { get; set; }
+        public List<SetRow> SetRows { get; set; } = new();
+    }
+    private class SetRow
+    {
+        public decimal? TargetWeight { get; set; }
+        public int? TargetReps { get; set; }
+    }
+}

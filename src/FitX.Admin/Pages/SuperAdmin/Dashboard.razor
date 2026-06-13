@@ -1,0 +1,21 @@
+@page "/superadmin/dashboard"
+@attribute [Authorize(Roles = "SuperAdmin")]
+
+<div class="page">
+    <header class="page-head">
+        <p class="label-caps muted">SYSTEM OWNER</p>
+        <h1 class="page-title">All Gyms</h1>
+    </header>
+
+    <section class="stats-row">
+        <DashboardCard Label="TOTAL GYMS" Value="14" Icon="fitness_center" />
+        <DashboardCard Label="TOTAL USERS" Value="9,821" Icon="group" Trend="+5.1%" TrendDirection="DashboardCard.TrendDir.Up" />
+        <DashboardCard Label="MRR" Value="$248,300" Icon="payments" Trend="+9.6%" TrendDirection="DashboardCard.TrendDir.Up" />
+        <DashboardCard Label="ACTIVE PLANS" Value="32" Icon="card_membership" />
+    </section>
+
+    <section class="glass-card">
+        <h3>Cross-Gym Footfall (today)</h3>
+        <p class="muted">Aggregate of attendance across the network.</p>
+    </section>
+</div>

@@ -1,0 +1,37 @@
+<div class="dash-card glass-card @CssClass">
+    <div class="dash-card-head">
+        @if (!string.IsNullOrWhiteSpace(Icon))
+        {
+            <Icon Name="@Icon" Class="dash-icon" />
+        }
+        @if (!string.IsNullOrWhiteSpace(Trend))
+        {
+            <span class="trend @TrendDirection.ToString().ToLower()">
+                <Icon Name="@(TrendDirection == TrendDir.Up ? "trending_up" : "trending_down")" />
+                @Trend
+            </span>
+        }
+    </div>
+    <div class="dash-card-body">
+        <p class="dash-label">@Label</p>
+        <p class="dash-value">
+            @Value
+            @if (!string.IsNullOrWhiteSpace(Unit))
+            {
+                <span class="dash-unit">@Unit</span>
+            }
+        </p>
+    </div>
+</div>
+
+@code {
+    public enum TrendDir { Up, Down }
+
+    [Parameter] public string? Icon { get; set; }
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public string Value { get; set; } = "";
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public string? Trend { get; set; }
+    [Parameter] public TrendDir TrendDirection { get; set; } = TrendDir.Up;
+    [Parameter] public string? CssClass { get; set; }
+}

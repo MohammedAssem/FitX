@@ -1,0 +1,631 @@
+@page "/superadmin/reports"
+@attribute [Authorize(Roles = "SuperAdmin")]
+@inject ReportsClient Api
+@inject ToastService Toasts
+@inject IStringLocalizer<SharedResources> L
+
+@*
+    FitX Smart Reports — the SuperAdmin / CEO dashboard.
+
+    Layout zones (top → bottom):
+      0. Sticky global filter bar (date range, gym, refresh, export)
+      1. KPI strip — 6 hero tiles with sparkline + Δ% vs previous period
+      2. Health monitors — 8 status cards
+      3. Trends — 4 area charts
+      4. Operational leaderboards — top gyms, exercises, coaches, audit feed
+      5. Segmentation — donut breakdowns
+      6. Engagement heatmap — 7×24 grid
+      7. Security & AI — audit feed + AI usage
+*@
+
+<div class="page reports-page">
+
+    @* ===================== ZONE 0 — Global filter bar ===================== *@
+    <header class="reports-toolbar glass-card">
+        <div class="rt-title">
+            <Icon Name="analytics" />
+            <div>
+                <h1 class="page-title">@L["ReportsTitle"]</h1>
+                <p class="muted small">@L["ReportsSub"]</p>
+            </div>
+        </div>
+
+        <div class="rt-filters">
+            <div class="rt-range">
+                <span class="muted small">@L["Range"]</span>
+                @foreach (var r in _ranges)
+                {
+                    <button type="button"
+                            class="chip @(r.Days == _rangeDays ? "active" : "")"
+                            @onclick="() => SetRange(r.Days)">@r.Label</button>
+                }
+            </div>
+
+            <div class="rt-gym">
+                <span class="muted small">@L["Gym"]</span>
+                <select class="rt-select" @bind="_gymId" @bind:after="ReloadAsync">
+                    <option value="0">@L["AllGyms"]</option>
+                    @if (_gyms is not null)
+                    {
+                        @foreach (var g in _gyms)
+                        {
+                            <option value="@g.Id">@g.Name</option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div class="rt-actions">
+                <button class="icon-btn" title="@L["Refresh"]" @onclick="ReloadAsync" disabled="@_loading">
+                    @if (_loading) { <Icon Name="progress_activity" Class="spin" /> }
+                    else           { <Icon Name="refresh" /> }
+                </button>
+                <button class="icon-btn" title="@L["Print"]" @onclick="PrintAsync">
+                    <Icon Name="print" />
+                </button>
+                @if (_bundle?.Window is { } w)
+                {
+                    <span class="muted small rt-stamp">@L["LastUpdated"] @w.GeneratedAt.ToLocalTime().ToString("HH:mm:ss")</span>
+                }
+            </div>
+        </div>
+    </header>
+
+    @* ===================== ZONE 1 — KPI strip ===================== *@
+    <section class="kpi-strip">
+        @if (_bundle?.Kpis is { } k)
+        {
+            <KpiTileView Tile="k.Mrr"                    Icon="payments"        L="L" />
+            <KpiTileView Tile="k.ActiveGyms"             Icon="fitness_center"  L="L" />
+            <KpiTileView Tile="k.ActiveUsers"            Icon="groups"          L="L" />
+            <KpiTileView Tile="k.NetTraineeGrowth"       Icon="person_add"      L="L" />
+            <KpiTileView Tile="k.WorkoutSessions"        Icon="fitness_center"  L="L" />
+            <KpiTileView Tile="k.AvgSubscriptionValue"   Icon="account_balance" L="L" />
+        }
+        else
+        {
+            @for (var i = 0; i < 6; i++)
+            {
+                <article class="kpi-tile glass-card">
+                    <SkeletonBlock Width="40%" Height="11px" />
+                    <SkeletonBlock Width="65%" Height="28px" />
+                    <SkeletonBlock Width="100%" Height="36px" Rounded="md" />
+                </article>
+            }
+        }
+    </section>
+
+    @* ===================== ZONE 2 — Health monitors ===================== *@
+    <section class="section-head">
+        <h2><Icon Name="health_and_safety" /> @L["HealthMonitors"]</h2>
+        <p class="muted small">@L["HealthMonitorsSub"]</p>
+    </section>
+
+    @if (_bundle?.Health is { } h)
+    {
+        <section class="monitor-grid">
+            <HealthMonitor Icon="schedule"
+                           Label="@L["ExpiringSoon"]"
+                           Value="@h.ExpiringSoon.Count.ToString()"
+                           Detail="@($"{FormatMoney(h.ExpiringSoon.AtRiskRevenue)} {L["AtRisk"]}")"
+                           Severity="@SeverityForExpiring(h.ExpiringSoon)" />
+            <HealthMonitor Icon="trending_down"
+                           Label="@L["ChurnRiskGyms"]"
+                           Value="@h.ChurnRiskGyms.ToString()"
+                           Detail="@L["DroppedTenPctMom"]"
+                           Severity="@(h.ChurnRiskGyms > 0 ? "warn" : "ok")" />
+            <HealthMonitor Icon="mail"
+                           Label="@L["ContactBacklog"]"
+                           Value="@h.ContactBacklog.Open.ToString()"
+                           Detail="@string.Format(L["OldestNDays"], h.ContactBacklog.OldestDays)"
+                           Severity="@(h.ContactBacklog.OldestDays > 7 ? "bad" : h.ContactBacklog.Open > 0 ? "warn" : "ok")" />
+            <HealthMonitor Icon="lock"
+                           Label="@L["LockedAccounts"]"
+                           Value="@h.LockedAccounts.ToString()"
+                           Detail="@L["CurrentlyLockedNow"]"
+                           Severity="@(h.LockedAccounts > 5 ? "bad" : h.LockedAccounts > 0 ? "warn" : "ok")" />
+            <HealthMonitor Icon="error"
+                           Label="@L["StaleExpiredSubs"]"
+                           Value="@h.StaleExpiredSubs.ToString()"
+                           Detail="@L["StaleExpiredHint"]"
+                           Severity="@(h.StaleExpiredSubs > 0 ? "warn" : "ok")" />
+            <HealthMonitor Icon="mark_email_unread"
+                           Label="@L["UnverifiedEmails"]"
+                           Value="@h.UnverifiedEmails.ToString()"
+                           Detail="@L["OlderThan7Days"]"
+                           Severity="@(h.UnverifiedEmails > 10 ? "warn" : "ok")" />
+            <HealthMonitor Icon="hourglass_top"
+                           Label="@L["PendingUsers"]"
+                           Value="@h.PendingUsers.ToString()"
+                           Detail="@L["AwaitingApproval"]"
+                           Severity="@(h.PendingUsers > 0 ? "warn" : "ok")" />
+            <HealthMonitor Icon="receipt_long"
+                           Label="@L["PendingSubscriptions"]"
+                           Value="@h.PendingSubscriptions.ToString()"
+                           Detail="@L["AwaitingConfirmation"]"
+                           Severity="@(h.PendingSubscriptions > 0 ? "warn" : "ok")" />
+        </section>
+
+        @if (h.ExpiringSoon.Top is { Count: > 0 })
+        {
+            <section class="glass-card expiring-table">
+                <h3><Icon Name="event_busy" /> @L["ExpiringSoonTitle"]</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>@L["Trainee"]</th>
+                            <th>@L["Gym"]</th>
+                            <th>@L["EndDate"]</th>
+                            <th class="num">@L["Price"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in h.ExpiringSoon.Top)
+                        {
+                            <tr>
+                                <td>@row.TraineeName</td>
+                                <td><span class="muted small">@row.GymName</span></td>
+                                <td>@row.EndDate.ToString("MMM d")</td>
+                                <td class="num"><strong>@FormatMoney(row.Price ?? 0)</strong> <small class="muted">@row.Currency</small></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        }
+    }
+
+    @* ===================== ZONE 3 — Trend charts ===================== *@
+    <section class="section-head">
+        <h2><Icon Name="show_chart" /> @L["Trends"]</h2>
+        <p class="muted small">@L["TrendsSub"]</p>
+    </section>
+
+    @if (_bundle?.Trends is { } t)
+    {
+        <section class="trends-grid">
+            <ChartCard Title="@L["RevenueTrend"]" Icon="payments">
+                <AreaChart Series="@RevenueSeries(t)" Format="money" />
+            </ChartCard>
+
+            <ChartCard Title="@L["UserGrowthByRole"]" Icon="groups">
+                <AreaChart Series="@UserGrowthSeries(t)" />
+            </ChartCard>
+
+            <ChartCard Title="@L["WorkoutSessionsTrend"]" Icon="fitness_center">
+                <AreaChart Series="@SingleSeries(t.WorkoutSessions, L["Sessions"], "var(--primary)")" />
+            </ChartCard>
+
+            <ChartCard Title="@L["MealPlanAdoption"]" Icon="restaurant">
+                <AreaChart Series="@MealPlanSeries(t)" />
+            </ChartCard>
+
+            <ChartCard Title="@L["AttendanceTrend"]" Icon="how_to_reg">
+                <AreaChart Series="@SingleSeries(t.Attendance, L["CheckIns"], "#36B37E")" />
+            </ChartCard>
+
+            <ChartCard Title="@L["AssessmentsTrend"]" Icon="assignment">
+                <AreaChart Series="@SingleSeries(t.Assessments, L["Assessments"], "#9F7AEA")" />
+            </ChartCard>
+
+            <ChartCard Title="@L["VolumeLifted"]" Icon="exercise" Span="2">
+                <AreaChart Series="@SingleSeries(t.VolumeLifted, L["KgLifted"], "#FF991F")" />
+            </ChartCard>
+        </section>
+    }
+    else
+    {
+        <section class="trends-grid">
+            @for (var i = 0; i < 4; i++)
+            {
+                <article class="glass-card chart-card-skeleton">
+                    <SkeletonBlock Width="40%" Height="14px" />
+                    <SkeletonBlock Width="100%" Height="200px" Rounded="md" />
+                </article>
+            }
+        </section>
+    }
+
+    @* ===================== ZONE 4 — Leaderboards ===================== *@
+    <section class="section-head">
+        <h2><Icon Name="leaderboard" /> @L["Leaderboards"]</h2>
+        <p class="muted small">@L["LeaderboardsSub"]</p>
+    </section>
+
+    @if (_bundle?.Leaderboards is { } b)
+    {
+        <div class="leaderboard-tabs">
+            @foreach (var tab in _leaderboardTabs)
+            {
+                <button class="lb-tab @(tab.Key == _activeLb ? "active" : "")"
+                        @onclick="() => _activeLb = tab.Key">
+                    <Icon Name="@tab.Icon" /> @L[tab.LocKey]
+                </button>
+            }
+        </div>
+
+        @if (_activeLb == "health")
+        {
+            <section class="glass-card lb-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>@L["Gym"]</th>
+                            <th class="num">@L["HealthScore"]</th>
+                            <th class="num">@L["MrrShort"]</th>
+                            <th class="num">@L["Users"]</th>
+                            <th class="num">@L["Subs"]</th>
+                            <th class="num">@L["Growth"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var (row, i) in b.GymHealthScores.Select((r, idx) => (r, idx)))
+                        {
+                            <tr>
+                                <td><span class="rank-badge">#@(i + 1)</span></td>
+                                <td><strong>@row.Name</strong></td>
+                                <td class="num"><span class="score-pill @ScoreClass(row.Score)">@row.Score</span></td>
+                                <td class="num">@FormatMoney(row.Mrr)</td>
+                                <td class="num">@row.ActiveUsers</td>
+                                <td class="num">@row.ActiveSubscriptions</td>
+                                <td class="num"><span class="@(row.RevenueGrowthPct >= 0 ? "delta up" : "delta down")">@FormatPct(row.RevenueGrowthPct)</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        }
+        else if (_activeLb == "mrr")
+        {
+            <section class="glass-card lb-table">
+                <table>
+                    <thead>
+                        <tr><th>#</th><th>@L["Gym"]</th><th class="num">@L["MrrShort"]</th><th class="num">@L["Subs"]</th><th class="num">@L["Users"]</th><th>@L["Trend30d"]</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var (row, i) in b.TopGymsByMrr.Select((r, idx) => (r, idx)))
+                        {
+                            <tr>
+                                <td><span class="rank-badge">#@(i + 1)</span></td>
+                                <td><strong>@row.Name</strong></td>
+                                <td class="num"><strong>@FormatMoney(row.Mrr)</strong></td>
+                                <td class="num">@row.ActiveSubscriptions</td>
+                                <td class="num">@row.ActiveUsers</td>
+                                <td><Sparkline Points="@row.Spark" Stroke="var(--primary)" W="120" H="32" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        }
+        else if (_activeLb == "users")
+        {
+            <section class="glass-card lb-table">
+                <table>
+                    <thead>
+                        <tr><th>#</th><th>@L["Gym"]</th><th class="num">@L["Users"]</th><th class="num">@L["Subs"]</th><th class="num">@L["Retention"]</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var (row, i) in b.TopGymsByUsers.Select((r, idx) => (r, idx)))
+                        {
+                            <tr>
+                                <td><span class="rank-badge">#@(i + 1)</span></td>
+                                <td><strong>@row.Name</strong></td>
+                                <td class="num"><strong>@row.ActiveUsers</strong></td>
+                                <td class="num">@row.ActiveSubscriptions</td>
+                                <td class="num">@(row.RetentionPct?.ToString("0.#") ?? "—")%</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        }
+        else if (_activeLb == "exercises")
+        {
+            <section class="glass-card lb-table">
+                <table>
+                    <thead>
+                        <tr><th>#</th><th>@L["Exercise"]</th><th>@L["Muscle"]</th><th class="num">@L["UsedIn"]</th><th class="num">@L["LoggedSets"]</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var (row, i) in b.TopExercises.Select((r, idx) => (r, idx)))
+                        {
+                            <tr>
+                                <td><span class="rank-badge">#@(i + 1)</span></td>
+                                <td><strong>@row.Name</strong></td>
+                                <td><span class="muted small">@(row.TargetMuscle ?? "—")</span></td>
+                                <td class="num">@row.WorkoutLineCount</td>
+                                <td class="num">@row.LoggedSetsInWindow</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        }
+        else if (_activeLb == "coaches")
+        {
+            <section class="glass-card lb-table">
+                <table>
+                    <thead>
+                        <tr><th>#</th><th>@L["Coach"]</th><th>@L["Gym"]</th><th class="num">@L["ActiveClients"]</th><th class="num">@L["Workouts"]</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var (row, i) in b.TopCoaches.Select((r, idx) => (r, idx)))
+                        {
+                            <tr>
+                                <td><span class="rank-badge">#@(i + 1)</span></td>
+                                <td><strong>@row.Name</strong></td>
+                                <td><span class="muted small">@row.GymName</span></td>
+                                <td class="num"><strong>@row.ActiveClients</strong></td>
+                                <td class="num">@row.WorkoutsAuthored</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        }
+        else if (_activeLb == "signups")
+        {
+            <section class="glass-card lb-table">
+                <h3>@L["RecentAdmins"]</h3>
+                <table>
+                    <thead><tr><th>@L["Name"]</th><th>@L["Gym"]</th><th>@L["SignedUp"]</th><th>@L["Status"]</th></tr></thead>
+                    <tbody>
+                        @foreach (var row in b.RecentAdmins)
+                        {
+                            <tr>
+                                <td><strong>@row.Name</strong></td>
+                                <td><span class="muted small">@row.GymName</span></td>
+                                <td>@row.CreatedAt.ToLocalTime().ToString("MMM d, HH:mm")</td>
+                                <td>
+                                    @if (row.EmailVerified)
+                                    {
+                                        <span class="pill ok"><Icon Name="check_circle" /> @L["EmailVerified"]</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="pill warn"><Icon Name="pending" /> @L["EmailPending"]</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+
+                <h3 class="mt">@L["RecentAssessments"]</h3>
+                <table>
+                    <thead><tr><th>@L["Trainee"]</th><th>@L["Gym"]</th><th>@L["Goal"]</th><th>@L["Place"]</th><th>@L["When"]</th></tr></thead>
+                    <tbody>
+                        @foreach (var row in b.RecentAssessments)
+                        {
+                            <tr>
+                                <td><strong>@row.TraineeName</strong></td>
+                                <td><span class="muted small">@row.GymName</span></td>
+                                <td>@(row.FitnessGoal ?? "—")</td>
+                                <td>@(row.WorkoutPlace ?? "—")</td>
+                                <td>@row.CreatedAt.ToLocalTime().ToString("MMM d, HH:mm")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        }
+    }
+
+    @* ===================== ZONE 5 — Segmentation donuts ===================== *@
+    <section class="section-head">
+        <h2><Icon Name="donut_large" /> @L["Segmentation"]</h2>
+        <p class="muted small">@L["SegmentationSub"]</p>
+    </section>
+
+    @if (_bundle?.Segmentation is { } seg)
+    {
+        <section class="donuts-grid">
+            <DonutCard Title="@L["UserRoles"]"          Slices="seg.UserRoles" />
+            <DonutCard Title="@L["SubStatus"]"          Slices="seg.SubscriptionStatus" />
+            <DonutCard Title="@L["PaymentMethods"]"     Slices="seg.PaymentMethods" />
+            <DonutCard Title="@L["TraineeGoals"]"       Slices="seg.TraineeGoals" />
+            <DonutCard Title="@L["ExperienceLevels"]"   Slices="seg.ExperienceLevels" />
+            <DonutCard Title="@L["ActivityLevels"]"     Slices="seg.ActivityLevels" />
+        </section>
+    }
+
+    @* ===================== ZONE 6 — Engagement heatmap ===================== *@
+    <section class="section-head">
+        <h2><Icon Name="grid_view" /> @L["EngagementHeatmap"]</h2>
+        <p class="muted small">@L["HeatmapSub"]</p>
+    </section>
+
+    @if (_bundle?.Heatmap is { } hm)
+    {
+        <section class="heatmap-grid-cards">
+            <article class="glass-card">
+                <h3><Icon Name="fitness_center" /> @L["WorkoutsByHour"]</h3>
+                <Heatmap Data="hm.Workouts" Max="hm.WorkoutMax" Color="var(--primary)" Unit="@L["Sessions"]" />
+            </article>
+            <article class="glass-card">
+                <h3><Icon Name="how_to_reg" /> @L["AttendanceByHour"]</h3>
+                <Heatmap Data="hm.Attendance" Max="hm.AttendanceMax" Color="#36B37E" Unit="@L["CheckIns"]" />
+            </article>
+        </section>
+    }
+
+    @* ===================== ZONE 7 — Security & AI ===================== *@
+    <section class="section-head">
+        <h2><Icon Name="security" /> @L["SecurityAi"]</h2>
+        <p class="muted small">@L["SecurityAiSub"]</p>
+    </section>
+
+    @if (_bundle?.Security is { } sec)
+    {
+        <section class="security-row">
+            <article class="glass-card stat-pill">
+                <Icon Name="warning" />
+                <div>
+                    <span class="big">@sec.FailedLoginsLast24h</span>
+                    <p class="muted small">@L["FailedLogins24h"]</p>
+                </div>
+            </article>
+            <article class="glass-card stat-pill">
+                <Icon Name="lock_person" />
+                <div>
+                    <span class="big">@sec.CurrentlyLockedAccounts</span>
+                    <p class="muted small">@L["LockedNow"]</p>
+                </div>
+            </article>
+            <article class="glass-card stat-pill">
+                <Icon Name="psychology" />
+                <div>
+                    <span class="big">@sec.AiPlansInWindow</span>
+                    <p class="muted small">@L["AiPlans"]</p>
+                </div>
+            </article>
+            <article class="glass-card stat-pill">
+                <Icon Name="person" />
+                <div>
+                    <span class="big">@sec.CoachAuthoredPlansInWindow</span>
+                    <p class="muted small">@L["CoachPlans"]</p>
+                </div>
+            </article>
+        </section>
+
+        <section class="glass-card audit-feed">
+            <h3><Icon Name="history" /> @L["RecentAuditEvents"]</h3>
+            @if (sec.RecentEvents.Count == 0)
+            {
+                <p class="muted small">@L["NoEvents"]</p>
+            }
+            else
+            {
+                <ul class="audit-list">
+                    @foreach (var e in sec.RecentEvents)
+                    {
+                        <li>
+                            <span class="audit-time">@e.CreatedAt.ToLocalTime().ToString("MMM d HH:mm:ss")</span>
+                            <span class="audit-action">@e.Action</span>
+                            <span class="audit-by muted small">
+                                @(e.UserName ?? "system")
+                                @if (!string.IsNullOrEmpty(e.UserRole))
+                                {
+                                    <text> · </text>@e.UserRole
+                                }
+                            </span>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    }
+
+</div>
+
+@code {
+    // ----- State -----
+    private bool _loading;
+    private ReportsBundleModel? _bundle;
+    private List<GymLookupRowModel>? _gyms;
+    private long _gymId; // 0 = all
+    private int _rangeDays = 30;
+    private string _activeLb = "health";
+
+    private record RangeOption(int Days, string Label);
+    private record LbTab(string Key, string Icon, string LocKey);
+
+    private List<RangeOption> _ranges = new()
+    {
+        new(1,  "1D"),
+        new(7,  "7D"),
+        new(30, "30D"),
+        new(90, "90D"),
+        new(365,"1Y")
+    };
+
+    private List<LbTab> _leaderboardTabs = new()
+    {
+        new("health",    "verified",      "HealthScore"),
+        new("mrr",       "payments",      "TopMrr"),
+        new("users",     "groups",        "TopUsers"),
+        new("exercises", "exercise",      "TopExercises"),
+        new("coaches",   "sports",        "TopCoaches"),
+        new("signups",   "person_add",    "RecentSignups")
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        _gyms = await Api.GetGymsAsync();
+        await ReloadAsync();
+    }
+
+    private async Task SetRange(int days)
+    {
+        if (_rangeDays == days) return;
+        _rangeDays = days;
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        _loading = true; StateHasChanged();
+        try
+        {
+            var to = DateTime.UtcNow;
+            var from = to.AddDays(-_rangeDays);
+            _bundle = await Api.GetBundleAsync(from, to, _gymId == 0 ? null : _gymId);
+        }
+        catch (Exception ex)
+        {
+            Toasts.Error(ex.Message);
+        }
+        _loading = false;
+    }
+
+    /// <summary>
+    /// CSS print-friendly: trigger a browser print of the current view.
+    /// Server-side PDF export would live behind a separate endpoint.
+    /// </summary>
+    private async Task PrintAsync()
+    {
+        await Task.Yield();
+        await JsRuntime.InvokeVoidAsync("window.print");
+    }
+
+    [Inject] public IJSRuntime JsRuntime { get; set; } = default!;
+
+    // ----- Formatting helpers -----
+    private static string FormatMoney(decimal v)
+    {
+        if (Math.Abs(v) >= 1_000_000) return $"${v / 1_000_000:0.##}M";
+        if (Math.Abs(v) >= 1_000)     return $"${v / 1_000:0.#}k";
+        return $"${v:0}";
+    }
+    private static string FormatPct(decimal v) => $"{(v >= 0 ? "+" : "")}{v:0.#}%";
+
+    private static string SeverityForExpiring(ExpiringSubscriptionsModel e)
+        => e.Count > 50 ? "bad" : e.Count > 10 ? "warn" : "ok";
+
+    private static string ScoreClass(int score)
+        => score >= 70 ? "ok" : score >= 40 ? "warn" : "bad";
+
+    // ----- Series builders for AreaChart -----
+    private List<AreaChart.AreaSeries> SingleSeries(List<TimePointModel> pts, string label, string color)
+        => new() { new() { Key = "s1", Label = label, Color = color, Points = pts } };
+
+    private List<AreaChart.AreaSeries> RevenueSeries(TrendsModel t) =>
+        new() { new() { Key = "rev", Label = L["Revenue"], Color = "var(--primary)", Points = t.Revenue } };
+
+    private List<AreaChart.AreaSeries> UserGrowthSeries(TrendsModel t) =>
+        new()
+        {
+            new() { Key = "trainees", Label = L["Trainees"], Color = "var(--primary)", Points = t.UserGrowth.Trainees },
+            new() { Key = "coaches",  Label = L["Coaches"],  Color = "#4C9AFF",         Points = t.UserGrowth.Coaches },
+            new() { Key = "admins",   Label = L["Admins"],   Color = "#9F7AEA",         Points = t.UserGrowth.Admins }
+        };
+
+    private List<AreaChart.AreaSeries> MealPlanSeries(TrendsModel t) =>
+        new()
+        {
+            new() { Key = "ai",    Label = L["AiGenerated"],    Color = "#9F7AEA",  Points = t.MealPlanAdoption.Ai },
+            new() { Key = "coach", Label = L["CoachAuthored"],  Color = "#36B37E",  Points = t.MealPlanAdoption.Coach }
+        };
+}

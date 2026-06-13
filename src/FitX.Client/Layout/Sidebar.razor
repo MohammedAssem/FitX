@@ -1,0 +1,102 @@
+@inject AuthService AuthSvc
+@inject IStringLocalizer<SharedResources> L
+@inject SidebarState SidebarState
+@inject NavigationManager Nav
+@implements IDisposable
+
+@if (SidebarState.IsOpen)
+{
+    <div class="sidebar-backdrop" @onclick="SidebarState.Close"></div>
+}
+
+<aside class="sidebar @(SidebarState.IsOpen ? "open" : "")">
+    <div class="sidebar-brand">
+        <span class="brand-mark">FX</span>
+        <div>
+            <div class="brand-name">@L["AppName"]</div>
+            <div class="brand-sub">@RoleLabel</div>
+        </div>
+        <button class="icon-btn sidebar-close" @onclick="SidebarState.Close" aria-label="Close">
+            <Icon Name="close" />
+        </button>
+    </div>
+
+    <nav class="sidebar-nav" @onclick="OnNavClick">
+        @*
+            Client portal (athlete + coach experience).
+            Admin and SuperAdmin lived here historically; they now live in
+            FitX.Admin and are reached via the admin portal URL.
+        *@
+
+        <AuthorizeView Roles="Coach">
+            <Authorized>
+                <p class="nav-section-label">@L["Dashboard"]</p>
+                <NavItem Href="coach/dashboard"          Icon="dashboard"            Label="@L["Dashboard"]" />
+
+                <p class="nav-section-label">COACH</p>
+                <NavItem Href="coach/players"            Icon="group"                Label="@L["Players"]" />
+                <NavItem Href="coach/assessments"        Icon="assignment"           Label="@L["AssessmentsNav"]" />
+                <NavItem Href="coach/exercises"          Icon="exercise"             Label="@L["Exercises"]" />
+                <NavItem Href="coach/create-workout"     Icon="add_box"              Label="@L["CreateWorkout"]" />
+                <NavItem Href="coach/workout-days"       Icon="today"                Label="@L["WorkoutDays"]" />
+                <NavItem Href="coach/workout-exercises"  Icon="format_list_numbered" Label="@L["WorkoutExercises"]" />
+                <NavItem Href="coach/templates"          Icon="folder_special"       Label="@L["Templates"]" />
+                <NavItem Href="coach/meal-plans"         Icon="restaurant"           Label="@L["MealPlansNav"]" />
+            </Authorized>
+        </AuthorizeView>
+
+        <AuthorizeView Roles="Trainee">
+            <Authorized>
+                <p class="nav-section-label">@L["Dashboard"]</p>
+                <NavItem Href="trainee/dashboard" Icon="home"          Label="@L["Dashboard"]" />
+
+                <p class="nav-section-label">TRAINEE</p>
+                <NavItem Href="trainee/workout"         Icon="fitness_center" Label="@L["Workout"]" />
+                <NavItem Href="trainee/workout/history" Icon="history"        Label="@L["WorkoutHistoryNav"]" />
+                <NavItem Href="assessment"              Icon="assignment"     Label="@L["MyAssessment"]" />
+                <NavItem Href="trainee/progress"  Icon="insights"       Label="@L["Progress"]" />
+                <NavItem Href="trainee/diet"      Icon="restaurant"     Label="@L["Diet"]" />
+                <NavItem Href="trainee/profile"   Icon="person"         Label="@L["Profile"]" />
+            </Authorized>
+        </AuthorizeView>
+
+        <p class="nav-section-label">@L["General"]</p>
+        <NavItem Href="notifications"        Icon="notifications" Label="@L["Notifications"]" />
+        <NavItem Href="contact"              Icon="support_agent" Label="@L["ContactUs"]" />
+    </nav>
+
+    <div class="sidebar-footer">
+        <p class="motto">@L["Motto"]</p>
+    </div>
+</aside>
+
+@code {
+    private UserInfo? _user;
+
+    private string RoleLabel => _user?.Role switch
+    {
+        "SuperAdmin" => "System Owner",
+        "Admin" => "Gym Owner",
+        "Coach" => "Trainer",
+        "Trainee" => "Athlete",
+        _ => "—"
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        _user = await AuthSvc.GetCurrentUserAsync();
+        SidebarState.OnChange += StateHasChanged;
+        Nav.LocationChanged += OnLocationChanged;
+    }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+        => SidebarState.Close();
+
+    private void OnNavClick() => SidebarState.Close();
+
+    public void Dispose()
+    {
+        SidebarState.OnChange -= StateHasChanged;
+        Nav.LocationChanged -= OnLocationChanged;
+    }
+}

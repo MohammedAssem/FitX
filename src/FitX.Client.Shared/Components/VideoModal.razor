@@ -1,0 +1,157 @@
+@inject IStringLocalizer<SharedResources> L
+
+@if (IsOpen)
+{
+    <div class="video-modal-backdrop" @onclick="CloseAsync">
+        <div class="video-modal" @onclick:stopPropagation>
+            <header class="video-modal-head">
+                <div class="video-modal-titles">
+                    <h2>@Title</h2>
+                    @if (!string.IsNullOrEmpty(Subtitle))
+                    {
+                        <p class="muted small">@Subtitle</p>
+                    }
+                </div>
+                <button class="icon-btn close-btn" @onclick="CloseAsync" aria-label="Close">
+                    <Icon Name="close" />
+                </button>
+            </header>
+
+            <div class="video-modal-body">
+                @if (!string.IsNullOrEmpty(_embedUrl))
+                {
+                    <div class="video-frame">
+                        <iframe src="@_embedUrl"
+                                title="@Title"
+                                frameborder="0"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                allowfullscreen></iframe>
+                    </div>
+                }
+                else if (!string.IsNullOrEmpty(VideoUrl))
+                {
+                    <div class="video-fallback">
+                        <Icon Name="smart_display" Class="huge" />
+                        <h3>@L["VideoCantEmbed"]</h3>
+                        <p class="muted">@L["VideoEmbedHint"]</p>
+                        <a class="btn btn-primary" href="@VideoUrl" target="_blank" rel="noopener">
+                            <Icon Name="open_in_new" />
+                            @L["WatchOnYouTube"]
+                        </a>
+                    </div>
+                }
+                else
+                {
+                    <div class="video-fallback">
+                        <Icon Name="videocam_off" Class="huge" />
+                        <p class="muted">@L["NoVideoUrl"]</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool IsOpen { get; set; }
+    [Parameter] public EventCallback<bool> IsOpenChanged { get; set; }
+    [Parameter] public string? VideoUrl { get; set; }
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string? Subtitle { get; set; }
+
+    private string? _embedUrl;
+
+    protected override void OnParametersSet()
+    {
+        _embedUrl = IsOpen ? BuildEmbedUrl(VideoUrl) : null;
+    }
+
+    private async Task CloseAsync()
+    {
+        IsOpen = false;
+        _embedUrl = null; // stop video playback when closing
+        await IsOpenChanged.InvokeAsync(false);
+    }
+
+    /// <summary>
+    /// Translates a public watch URL into an embeddable iframe src.
+    /// Supports YouTube (watch / youtu.be / shorts / embed) and Vimeo. Returns null for everything else
+    /// (search URLs, unknown hosts, malformed URLs) — caller should show a fallback.
+    /// </summary>
+    private static string? BuildEmbedUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return null;
+        if (!Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri)) return null;
+        if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) return null;
+
+        var host = uri.Host.ToLowerInvariant();
+        if (host.StartsWith("www.")) host = host.Substring(4);
+        if (host.StartsWith("m.")) host = host.Substring(2);
+
+        var path = uri.AbsolutePath;
+
+        // YouTube — full watch URL
+        if (host == "youtube.com" && path == "/watch")
+        {
+            var id = GetQueryParam(uri.Query, "v");
+            if (!string.IsNullOrEmpty(id))
+                return BuildYouTubeEmbed(id);
+        }
+        // YouTube short URL
+        if (host == "youtu.be")
+        {
+            var id = path.Trim('/');
+            if (!string.IsNullOrEmpty(id)) return BuildYouTubeEmbed(id);
+        }
+        // YouTube Shorts
+        if (host == "youtube.com" && path.StartsWith("/shorts/"))
+        {
+            var id = path.Substring("/shorts/".Length).Trim('/');
+            if (!string.IsNullOrEmpty(id)) return BuildYouTubeEmbed(id);
+        }
+        // Already an embed URL — reuse but force autoplay
+        if (host == "youtube.com" && path.StartsWith("/embed/"))
+        {
+            var id = path.Substring("/embed/".Length).Trim('/');
+            if (!string.IsNullOrEmpty(id)) return BuildYouTubeEmbed(id);
+        }
+        // youtube-nocookie.com mirror
+        if (host == "youtube-nocookie.com" && path.StartsWith("/embed/"))
+        {
+            var id = path.Substring("/embed/".Length).Trim('/');
+            if (!string.IsNullOrEmpty(id)) return BuildYouTubeEmbed(id, nocookie: true);
+        }
+        // Vimeo: https://vimeo.com/123456789
+        if (host == "vimeo.com")
+        {
+            var seg = path.Trim('/');
+            if (long.TryParse(seg, out var vid))
+                return $"https://player.vimeo.com/video/{vid}?autoplay=1";
+        }
+
+        return null;
+    }
+
+    private static string BuildYouTubeEmbed(string id, bool nocookie = false)
+    {
+        // Strip any extra path segments from the id (defensive)
+        var cleanId = id.Split('/', '?', '&')[0];
+        var host = nocookie ? "www.youtube-nocookie.com" : "www.youtube.com";
+        return $"https://{host}/embed/{cleanId}?autoplay=1&rel=0&modestbranding=1&playsinline=1";
+    }
+
+    private static string? GetQueryParam(string query, string key)
+    {
+        if (string.IsNullOrEmpty(query)) return null;
+        var s = query[0] == '?' ? query.Substring(1) : query;
+        foreach (var pair in s.Split('&'))
+        {
+            var eq = pair.IndexOf('=');
+            if (eq <= 0) continue;
+            var k = Uri.UnescapeDataString(pair.Substring(0, eq));
+            if (k.Equals(key, StringComparison.OrdinalIgnoreCase))
+                return Uri.UnescapeDataString(pair.Substring(eq + 1));
+        }
+        return null;
+    }
+}

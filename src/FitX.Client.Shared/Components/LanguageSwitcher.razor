@@ -1,0 +1,39 @@
+@using Microsoft.Extensions.Localization
+@using FitX.Client.Localization
+@using FitX.Client.Resources
+@inject CultureService Culture
+@inject IStringLocalizer<SharedResources> L
+
+<div class="lang-switcher">
+    <button class="icon-btn" @onclick="Toggle" title="@L["Language"]">
+        <Icon Name="translate" />
+        <span class="lang-current">@CurrentLabel</span>
+    </button>
+    @if (_open)
+    {
+        <div class="lang-menu glass-card">
+            <button class="lang-option @(Culture.Current == "en" ? "active" : "")"
+                    @onclick='() => Pick("en")'>
+                @L["English"]
+            </button>
+            <button class="lang-option @(Culture.Current == "ar" ? "active" : "")"
+                    @onclick='() => Pick("ar")'>
+                @L["Arabic"]
+            </button>
+        </div>
+    }
+</div>
+
+@code {
+    private bool _open;
+
+    private string CurrentLabel => Culture.Current == "ar" ? "AR" : "EN";
+
+    private void Toggle() => _open = !_open;
+
+    private async Task Pick(string code)
+    {
+        _open = false;
+        await Culture.SetCultureAsync(code); // triggers full reload
+    }
+}

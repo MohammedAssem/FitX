@@ -1,0 +1,63 @@
+@namespace FitX.Client.Components
+@*
+    7×24 engagement heatmap (day-of-week × hour-of-day).
+    Each cell is a coloured square whose intensity scales with the count.
+    Sunday at the top, Saturday at the bottom. 24 hour columns.
+*@
+
+<div class="heatmap @CssClass">
+    <div class="heatmap-hours">
+        <span></span>
+        @for (var h = 0; h < 24; h += 3)
+        {
+            <span class="hour-label" style="grid-column-start: @(h + 2)">@h:00</span>
+        }
+    </div>
+    <div class="heatmap-grid">
+        @{
+            string[] dayLabels = { L["DowSun"], L["DowMon"], L["DowTue"], L["DowWed"], L["DowThu"], L["DowFri"], L["DowSat"] };
+        }
+        @for (var d = 0; d < 7; d++)
+        {
+            <div class="hm-row">
+                <span class="day-label">@dayLabels[d]</span>
+                @for (var h = 0; h < 24; h++)
+                {
+                    var v = (Data is { Length: > 0 } && d < Data.Length && h < Data[d].Length) ? Data[d][h] : 0;
+                    var intensity = Max <= 0 ? 0.0 : Math.Min(1.0, v / (double)Max);
+                    var bg = intensity == 0
+                        ? "var(--surface-container-high)"
+                        : $"color-mix(in srgb, {Color} {Math.Round(intensity * 90)}%, var(--surface-container-high))";
+                    <div class="hm-cell"
+                         title="@($"{dayLabels[d]} {h:00}:00 — {v}")"
+                         style="background:@bg"
+                         aria-label="@($"{dayLabels[d]} {h:00}:00, {v} {Unit}")">
+                    </div>
+                }
+            </div>
+        }
+    </div>
+    <div class="heatmap-legend">
+        <span class="muted small">@L["Less"]</span>
+        @for (var i = 0; i <= 5; i++)
+        {
+            var step = i / 5.0;
+            var bg = step == 0
+                ? "var(--surface-container-high)"
+                : $"color-mix(in srgb, {Color} {Math.Round(step * 90)}%, var(--surface-container-high))";
+            <span class="hm-legend-cell" style="background:@bg"></span>
+        }
+        <span class="muted small">@L["More"]</span>
+    </div>
+</div>
+
+@code {
+    /// <summary>7×24 matrix. <c>Data[dayOfWeek][hourOfDay]</c>.</summary>
+    [Parameter, EditorRequired] public int[][] Data { get; set; } = Array.Empty<int[]>();
+    [Parameter] public int Max { get; set; }
+    [Parameter] public string Color { get; set; } = "var(--primary)";
+    [Parameter] public string Unit { get; set; } = "";
+    [Parameter] public string CssClass { get; set; } = "";
+
+    [Inject] public IStringLocalizer<SharedResources> L { get; set; } = default!;
+}

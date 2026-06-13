@@ -1,0 +1,32 @@
+@*
+    Pre-baked card placeholder matching the rough shape of the cards used on
+    the Exercises / Players / Meal Plans / Assessments grids — circular avatar
+    in the top-left, two short title lines, a stat strip, and an action row.
+
+    Drop it inside a grid container (or pass <Count /> to render multiple).
+*@
+@for (var i = 0; i < Count; i++)
+{
+    <article class="glass-card skeleton-card" aria-hidden="true">
+        <div class="sc-head">
+            <div class="skeleton is-circle" style="--skw:48px; --skh:48px;"></div>
+            <div class="sc-title">
+                <div class="skeleton is-md" style="--skw:65%; --skh:14px;"></div>
+                <div class="skeleton is-md" style="--skw:40%; --skh:11px;"></div>
+            </div>
+        </div>
+        <div class="sc-stats">
+            <div class="skeleton is-md" style="--skw:25%; --skh:24px;"></div>
+            <div class="skeleton is-md" style="--skw:25%; --skh:24px;"></div>
+            <div class="skeleton is-md" style="--skw:25%; --skh:24px;"></div>
+        </div>
+        <div class="sc-actions">
+            <div class="skeleton is-lg" style="--skw:88px; --skh:32px;"></div>
+            <div class="skeleton is-lg" style="--skw:72px; --skh:32px;"></div>
+        </div>
+    </article>
+}
+
+@code {
+    [Parameter] public int Count { get; set; } = 6;
+}

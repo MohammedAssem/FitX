@@ -1,0 +1,163 @@
+@page "/coach/create-workout"
+@attribute [Authorize(Roles = "Coach,Admin,SuperAdmin")]
+@inject ExerciseClient Exercises
+@inject WorkoutClient Workouts
+@inject NavigationManager Nav
+@inject ToastService Toasts
+
+<div class="page">
+    <header class="page-head">
+        <a href="coach/dashboard" class="icon-btn"><Icon Name="arrow_back" /></a>
+        <div>
+            <p class="label-caps muted">ASSIGN WORKOUT</p>
+            <h1 class="page-title">@(string.IsNullOrEmpty(_title) ? "New Program" : _title)</h1>
+        </div>
+    </header>
+
+    <section class="glass-card">
+        <label class="field-label">PROGRAM TITLE</label>
+        <input class="field-input plain" @bind="_title" placeholder="e.g. Hypertrophy Upper A" />
+
+        <div class="grid-2">
+            <div>
+                <label class="field-label">TRAINEE ID</label>
+                <input type="number" class="field-input plain" @bind="_traineeId" />
+            </div>
+            <div>
+                <label class="field-label">TEMPLATE?</label>
+                <select class="field-input plain" @bind="_isTemplate">
+                    <option value="false">No</option>
+                    <option value="true">Yes</option>
+                </select>
+            </div>
+        </div>
+    </section>
+
+    <section class="day-tabs">
+        @for (int i = 0; i < _days.Count; i++)
+        {
+            var idx = i;
+            <button class="pill @(idx == _activeDay ? "active" : "")" @onclick="() => _activeDay = idx">Day @(idx + 1)</button>
+        }
+        <button class="pill" @onclick="AddDay">+ Day</button>
+    </section>
+
+    <section class="exercise-sequence">
+        <div class="section-head"><h3>EXERCISE SEQUENCE</h3></div>
+        @if (_days.Count > 0)
+        {
+            @foreach (var ex in _days[_activeDay].Exercises)
+            {
+                <div class="seq-card glass-card">
+                    <div class="seq-row">
+                        <h4>@ex.Name</h4>
+                        <button class="icon-btn" @onclick="() => RemoveExercise(ex)"><Icon Name="delete" /></button>
+                    </div>
+                    <div class="seq-stats">
+                        <div class="stat">
+                            <label>SETS</label>
+                            <input type="number" @bind="ex.Sets" />
+                        </div>
+                        <div class="stat">
+                            <label>REPS</label>
+                            <input type="number" @bind="ex.Reps" />
+                        </div>
+                        <div class="stat">
+                            <label>WEIGHT (KG)</label>
+                            <input type="number" step="0.5" @bind="ex.Weight" />
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+        <button class="btn btn-outline full" @onclick="OpenPicker">+ Add Exercise</button>
+    </section>
+
+    <section class="glass-card">
+        <h4>COACH'S NOTES</h4>
+        <textarea class="field-input plain" rows="3" @bind="_notes" placeholder="Cues, tempo, focus areas..."></textarea>
+    </section>
+
+    <button class="btn btn-primary full" @onclick="Save" disabled="@_saving">
+        @(_saving ? "Saving…" : "Save Workout Program")
+    </button>
+</div>
+
+<Modal IsOpen="_pickerOpen" Title="Pick Exercise" IsOpenChanged="(v) => _pickerOpen = v">
+    <div class="exercise-grid">
+        @if (_library != null)
+        {
+            @foreach (var e in _library)
+            {
+                <button class="exercise-tile glass-card" @onclick="() => Pick(e)">
+                    <Icon Name="fitness_center" />
+                    <strong>@e.Name</strong>
+                    <span class="muted small">@e.TargetMuscle</span>
+                </button>
+            }
+        }
+    </div>
+</Modal>
+
+@code {
+    private string _title = "";
+    private long _traineeId;
+    private bool _isTemplate;
+    private List<DayForm> _days = new() { new DayForm { Name = "Day 1" } };
+    private int _activeDay;
+    private string _notes = "";
+    private bool _saving;
+    private bool _pickerOpen;
+    private List<ExerciseModel>? _library;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var page = await Exercises.GetAllAsync();
+            _library = page?.Items;
+        }
+        catch (Exception ex) { Toasts.Error("Could not load exercises: " + ex.Message); }
+    }
+
+    private void AddDay() { _days.Add(new DayForm { Name = $"Day {_days.Count + 1}" }); _activeDay = _days.Count - 1; }
+    private void OpenPicker() => _pickerOpen = true;
+    private void Pick(ExerciseModel e)
+    {
+        _days[_activeDay].Exercises.Add(new ExerciseEntry { Id = e.Id, Name = e.Name });
+        _pickerOpen = false;
+    }
+    private void RemoveExercise(ExerciseEntry e) => _days[_activeDay].Exercises.Remove(e);
+
+    private async Task Save()
+    {
+        if (string.IsNullOrWhiteSpace(_title)) { Toasts.Warning("Program title required"); return; }
+        if (_traineeId <= 0) { Toasts.Warning("Trainee required"); return; }
+
+        _saving = true;
+        try
+        {
+            var dto = new
+            {
+                Title = _title,
+                Notes = _notes,
+                TraineeId = _traineeId,
+                IsTemplate = _isTemplate,
+                Days = _days.Select((d, i) => new
+                {
+                    DayName = d.Name,
+                    SortOrder = i,
+                    Exercises = d.Exercises.Select((e, j) => new { ExerciseId = e.Id, e.Sets, e.Reps, e.Weight, SortOrder = j }).ToList()
+                }).ToList()
+            };
+            await Workouts.CreateAsync(dto);
+            Toasts.Success("Program saved");
+            Nav.NavigateTo("coach/templates");
+        }
+        catch (Exception ex) { Toasts.Error("Save failed: " + ex.Message); }
+        _saving = false;
+    }
+
+    private class DayForm { public string Name { get; set; } = ""; public List<ExerciseEntry> Exercises { get; } = new(); }
+    private class ExerciseEntry { public long Id { get; set; } public string Name { get; set; } = ""; public int Sets { get; set; } = 4; public int Reps { get; set; } = 8; public decimal? Weight { get; set; } }
+}

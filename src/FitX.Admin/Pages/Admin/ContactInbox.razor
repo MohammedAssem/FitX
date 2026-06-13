@@ -1,0 +1,306 @@
+@page "/admin/contact"
+@page "/superadmin/contact"
+@attribute [Authorize(Roles = "Admin,SuperAdmin")]
+@inject ContactClient ContactApi
+@inject AuthService AuthSvc
+@inject ToastService Toasts
+@inject IStringLocalizer<SharedResources> L
+
+<div class="page">
+    <header class="page-head">
+        <div>
+            <p class="label-caps muted">@(_isSuperAdmin ? "SUPER ADMIN" : "GYM ADMIN")</p>
+            <h1 class="page-title">@L["ContactMessages"]</h1>
+            @if (_unreadCount > 0)
+            {
+                <p class="muted">@_unreadCount @L["Unread"]</p>
+            }
+        </div>
+    </header>
+
+    <div class="filter-pills">
+        <button class="pill @(_filter == "all" ? "active" : "")" @onclick='() => SetFilter("all")'>ALL</button>
+        <button class="pill @(_filter == "unread" ? "active" : "")" @onclick='() => SetFilter("unread")'>@L["Unread"]</button>
+        <button class="pill @(_filter == "open" ? "active" : "")" @onclick='() => SetFilter("open")'>OPEN</button>
+        <button class="pill @(_filter == "handled" ? "active" : "")" @onclick='() => SetFilter("handled")'>@L["Handled"]</button>
+    </div>
+
+    <div class="grid-2">
+        <div class="search-row glass-card">
+            <Icon Name="search" />
+            <input type="text" placeholder="@L["Search"] (name / phone / message)…"
+                   @bind="_search" @bind:event="oninput" @onkeyup="OnSearchKeyUp" />
+            @if (!string.IsNullOrEmpty(_search))
+            {
+                <button class="icon-btn" @onclick="ClearSearch"><Icon Name="close" /></button>
+            }
+        </div>
+        <div class="search-row glass-card">
+            <Icon Name="mail" />
+            <input type="email" placeholder="Search by email…"
+                   @bind="_emailFilter" @bind:event="oninput" @onkeyup="OnSearchKeyUp" />
+            @if (!string.IsNullOrEmpty(_emailFilter))
+            {
+                <button class="icon-btn" @onclick="ClearEmail"><Icon Name="close" /></button>
+            }
+        </div>
+    </div>
+
+    @if (_loading)
+    {
+        <div class="glass-card" style="padding:var(--space-md);"><SkeletonRow Count="6" /></div>
+    }
+    else if (_messages is { Count: > 0 })
+    {
+        <div class="inbox-list">
+            @foreach (var m in _messages)
+            {
+                <div class="inbox-row glass-card @(m.IsRead ? "" : "unread") @(m.IsHandled ? "handled" : "")">
+                    <div class="inbox-head">
+                        <div class="inbox-avatar">@Initials(m.FullName)</div>
+                        <div class="inbox-meta">
+                            <p class="inbox-name">
+                                @m.FullName
+                                @if (!m.IsRead)
+                                {
+                                    <span class="dot-unread" title="@L["Unread"]"></span>
+                                }
+                            </p>
+                            <p class="muted small">
+                                @(m.Email ?? m.PhoneNumber ?? "—")
+                                @if (_isSuperAdmin && !string.IsNullOrEmpty(m.GymName))
+                                {
+                                    <span> · @m.GymName</span>
+                                }
+                                <span> · @m.CreatedAt.ToString("yyyy-MM-dd HH:mm")</span>
+                            </p>
+                        </div>
+                        @if (m.IsHandled)
+                        {
+                            <span class="status-pill completed">@L["Handled"]</span>
+                        }
+                        else
+                        {
+                            <span class="status-pill @(m.IsRead ? "inactive" : "active")">@(m.IsRead ? L["Read"] : L["Unread"])</span>
+                        }
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(m.Subject))
+                    {
+                        <p class="inbox-subject">@m.Subject</p>
+                    }
+                    <p class="inbox-body">@m.Message</p>
+
+                    <div class="user-actions">
+                        @if (!m.IsRead)
+                        {
+                            <button class="btn btn-outline small" @onclick="() => SetRead(m, true)">
+                                <Icon Name="drafts" /> @L["MarkAsRead"]
+                            </button>
+                        }
+                        else if (!m.IsHandled)
+                        {
+                            <button class="btn btn-outline small" @onclick="() => SetRead(m, false)">
+                                <Icon Name="mail" /> @L["MarkAsUnread"]
+                            </button>
+                        }
+
+                        @if (!m.IsHandled)
+                        {
+                            <button class="btn btn-primary small" @onclick="() => SetHandled(m, true)">
+                                <Icon Name="check_circle" /> @L["MarkAsHandled"]
+                            </button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-outline small" @onclick="() => SetHandled(m, false)">
+                                <Icon Name="undo" /> Reopen
+                            </button>
+                            @if (!string.IsNullOrEmpty(m.HandledByName))
+                            {
+                                <span class="muted small">by @m.HandledByName</span>
+                            }
+                        }
+
+                        @if (!string.IsNullOrEmpty(m.Email))
+                        {
+                            <a href="@($"mailto:{m.Email}?subject={Uri.EscapeDataString("RE: FitX")}")" class="btn btn-ghost small">
+                                <Icon Name="reply" /> @L["ReplyByEmail"]
+                            </a>
+                        }
+
+                        <button class="btn btn-ghost small" @onclick="() => ConfirmDelete(m)">
+                            <Icon Name="delete" /> @L["Delete"]
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="pager">
+            <button class="btn btn-outline small" @onclick="PrevPage" disabled="@(_page <= 1)">‹ Prev</button>
+            <span class="muted small">Page @_page of @_totalPages · @_totalCount</span>
+            <button class="btn btn-outline small" @onclick="NextPage" disabled="@(_page >= _totalPages)">Next ›</button>
+        </div>
+    }
+    else
+    {
+        <p class="muted">@L["NoMessages"]</p>
+    }
+</div>
+
+<Modal IsOpen="_deleteModalOpen" Title="@L["Delete"]" IsOpenChanged="(v) => _deleteModalOpen = v">
+    <ChildContent>
+        @if (_pendingDelete != null)
+        {
+            <p>Permanently delete the message from <strong>@_pendingDelete.FullName</strong>?</p>
+            @if (!string.IsNullOrEmpty(_pendingDelete.Subject))
+            {
+                <p class="muted small">"@_pendingDelete.Subject"</p>
+            }
+            <p class="muted small">This action cannot be undone.</p>
+        }
+    </ChildContent>
+    <Footer>
+        <button class="btn btn-outline" @onclick="() => _deleteModalOpen = false">@L["Cancel"]</button>
+        <button class="btn btn-primary" @onclick="ExecuteDelete" disabled="@_deleting">
+            <Icon Name="delete" />
+            @(_deleting ? L["Loading"] : L["Delete"])
+        </button>
+    </Footer>
+</Modal>
+
+@code {
+    private bool _loading = true;
+    private bool _isSuperAdmin;
+    private bool _deleteModalOpen;
+    private bool _deleting;
+
+    private List<ContactUs>? _messages;
+    private ContactUs? _pendingDelete;
+
+    private int _page = 1;
+    private const int PageSize = 20;
+    private int _totalCount;
+    private int _totalPages = 1;
+    private int _unreadCount;
+
+    private string _filter = "all";
+    private string _search = "";
+    private string _emailFilter = "";
+    private CancellationTokenSource? _searchCts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = await AuthSvc.GetCurrentUserAsync();
+        _isSuperAdmin = user?.Role == "SuperAdmin";
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            bool? isRead = _filter switch
+            {
+                "unread" => false,
+                _ => null
+            };
+            bool? isHandled = _filter switch
+            {
+                "handled" => true,
+                "open" => false,
+                _ => null
+            };
+
+            var page = await ContactApi.GetAllAsync(
+                page: _page,
+                pageSize: PageSize,
+                search: string.IsNullOrWhiteSpace(_search) ? null : _search,
+                email: string.IsNullOrWhiteSpace(_emailFilter) ? null : _emailFilter,
+                isRead: isRead,
+                isHandled: isHandled);
+
+            _messages = page?.Items ?? new();
+            _totalCount = page?.TotalCount ?? 0;
+            _totalPages = Math.Max(1, page?.TotalPages ?? 1);
+            _unreadCount = _messages.Count(m => !m.IsRead);
+        }
+        catch (Exception ex) { Toasts.Error("Load failed: " + ex.Message); }
+        _loading = false;
+    }
+
+    private void SetFilter(string filter)
+    {
+        _filter = filter;
+        _page = 1;
+        _ = LoadAsync();
+    }
+
+    private async Task OnSearchKeyUp(KeyboardEventArgs e)
+    {
+        _searchCts?.Cancel();
+        _searchCts = new CancellationTokenSource();
+        var ct = _searchCts.Token;
+        try
+        {
+            await Task.Delay(300, ct);
+            if (!ct.IsCancellationRequested) { _page = 1; await LoadAsync(); }
+        }
+        catch (TaskCanceledException) { }
+    }
+
+    private async Task ClearSearch() { _search = ""; _page = 1; await LoadAsync(); }
+    private async Task ClearEmail()  { _emailFilter = ""; _page = 1; await LoadAsync(); }
+
+    private async Task PrevPage() { if (_page > 1) { _page--; await LoadAsync(); } }
+    private async Task NextPage() { if (_page < _totalPages) { _page++; await LoadAsync(); } }
+
+    private async Task SetRead(ContactUs m, bool value)
+    {
+        try
+        {
+            var updated = await ContactApi.SetReadAsync(m.Id, value);
+            if (updated != null) { var i = _messages!.FindIndex(x => x.Id == m.Id); if (i >= 0) _messages[i] = updated; }
+        }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+    }
+
+    private async Task SetHandled(ContactUs m, bool value)
+    {
+        try
+        {
+            var updated = await ContactApi.SetHandledAsync(m.Id, value);
+            if (updated != null) { var i = _messages!.FindIndex(x => x.Id == m.Id); if (i >= 0) _messages[i] = updated; }
+            Toasts.Success(value ? L["MarkAsHandled"] : "Reopened");
+        }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+    }
+
+    private void ConfirmDelete(ContactUs m)
+    {
+        _pendingDelete = m;
+        _deleteModalOpen = true;
+    }
+
+    private async Task ExecuteDelete()
+    {
+        if (_pendingDelete == null) return;
+        _deleting = true;
+        try
+        {
+            await ContactApi.DeleteAsync(_pendingDelete.Id);
+            Toasts.Success("Message deleted");
+            _deleteModalOpen = false;
+            _pendingDelete = null;
+            await LoadAsync();
+        }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+        _deleting = false;
+    }
+
+    private static string Initials(string name) =>
+        string.IsNullOrWhiteSpace(name) ? "?" :
+        string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => p[0])).ToUpper();
+}

@@ -1,0 +1,118 @@
+@page "/notifications"
+@layout MainLayout
+@attribute [Authorize]
+@inject NotificationsClient NotificationsApi
+@inject ToastService Toasts
+@inject IStringLocalizer<SharedResources> L
+
+<div class="page">
+    <header class="page-head">
+        <div>
+            <h1 class="page-title">@L["Notifications"]</h1>
+            @if (_unread > 0)
+            {
+                <p class="muted">@_unread @L["Unread"]</p>
+            }
+        </div>
+        @if (_unread > 0)
+        {
+            <button class="btn btn-outline small" @onclick="MarkAllRead">
+                <Icon Name="done_all" />
+                @L["MarkAllRead"]
+            </button>
+        }
+    </header>
+
+    @if (_loading)
+    {
+        <div class="glass-card" style="padding:var(--space-md);"><SkeletonRow Count="5" /></div>
+    }
+    else if (_items is { Count: > 0 })
+    {
+        <div class="inbox-list">
+            @foreach (var n in _items)
+            {
+                <div class="inbox-row glass-card @(n.IsRead ? "" : "unread")" @onclick="() => OnRowClick(n)">
+                    <div class="inbox-head">
+                        <div class="inbox-avatar"><Icon Name="notifications" /></div>
+                        <div class="inbox-meta">
+                            <p class="inbox-name">
+                                @(n.Title ?? "—")
+                                @if (!n.IsRead) { <span class="dot-unread" title="@L["Unread"]"></span> }
+                            </p>
+                            <p class="muted small">@FormatRelative(n.CreatedAt)</p>
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrEmpty(n.Body))
+                    {
+                        <p class="inbox-body">@n.Body</p>
+                    }
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="empty-state glass-card">
+            <Icon Name="notifications_off" />
+            <p>@L["NoNotifications"]</p>
+        </div>
+    }
+</div>
+
+@code {
+    private bool _loading = true;
+    private List<NotificationModel>? _items;
+    private int _unread;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            var resp = await NotificationsApi.GetMineAsync();
+            _items = resp?.Items ?? new();
+            _unread = resp?.UnreadCount ?? 0;
+        }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+        _loading = false;
+    }
+
+    private async Task OnRowClick(NotificationModel n)
+    {
+        if (n.IsRead) return;
+        try
+        {
+            var updated = await NotificationsApi.SetReadAsync(n.Id, true);
+            if (updated != null)
+            {
+                var i = _items!.FindIndex(x => x.Id == n.Id);
+                if (i >= 0) _items[i] = updated;
+                if (_unread > 0) _unread--;
+            }
+        }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+    }
+
+    private async Task MarkAllRead()
+    {
+        try
+        {
+            await NotificationsApi.MarkAllReadAsync();
+            await LoadAsync();
+        }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+    }
+
+    private string FormatRelative(DateTime created)
+    {
+        var diff = DateTime.UtcNow - created;
+        if (diff.TotalMinutes < 1) return L["JustNow"];
+        if (diff.TotalHours < 1) return string.Format(L["MinutesAgo"], (int)diff.TotalMinutes);
+        if (diff.TotalDays < 1) return string.Format(L["HoursAgo"], (int)diff.TotalHours);
+        if (diff.TotalDays < 30) return string.Format(L["DaysAgo"], (int)diff.TotalDays);
+        return created.ToString("yyyy-MM-dd");
+    }
+}

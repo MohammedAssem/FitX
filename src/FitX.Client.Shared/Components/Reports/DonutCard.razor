@@ -1,0 +1,19 @@
+@namespace FitX.Client.Components
+@*
+    Wraps a Donut component in the standard reports glass-card frame
+    so the segmentation grid stays visually consistent.
+*@
+
+<article class="glass-card donut-card">
+    <header class="chart-card-head">
+        <Icon Name="donut_large" />
+        <h3>@Title</h3>
+    </header>
+    <Donut Slices="Slices" Size="150" StrokeWidth="24" CenterLabel="@(CenterLabel ?? "")" />
+</article>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public List<SegmentSliceModel> Slices { get; set; } = new();
+    [Parameter] public string? CenterLabel { get; set; }
+}

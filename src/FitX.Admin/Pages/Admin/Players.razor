@@ -1,0 +1,11 @@
+@page "/admin/players"
+@attribute [Authorize(Roles = "Admin,SuperAdmin")]
+
+<div class="page">
+    <header class="page-head"><h1 class="page-title">Players</h1></header>
+    <p class="muted">Roster of athletes across this gym.</p>
+    <div class="empty-state glass-card">
+        <Icon Name="group" />
+        <p>Reuse <code>PlayerCard</code> via <code>/api/users?role=Trainee</code>.</p>
+    </div>
+</div>

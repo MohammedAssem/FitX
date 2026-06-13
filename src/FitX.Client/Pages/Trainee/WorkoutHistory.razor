@@ -1,0 +1,219 @@
+@page "/trainee/workout/history"
+@attribute [Authorize(Roles = "Trainee")]
+@inject WorkoutClient Workouts
+@inject ToastService Toasts
+@inject IStringLocalizer<SharedResources> L
+
+<div class="page">
+    <header class="page-head">
+        <a href="trainee/workout" class="icon-btn"><Icon Name="arrow_back" /></a>
+        <div>
+            <h1 class="page-title">@L["WorkoutHistoryTitle"]</h1>
+            <p class="muted">@string.Format(L["WorkoutHistorySub"], _days)</p>
+        </div>
+    </header>
+
+    @* Look-back window picker. The API clamps to [1, 365] regardless. *@
+    <section class="glass-card history-range">
+        <Icon Name="event_repeat" />
+        <span class="muted small">@L["LookBack"]</span>
+        <div class="range-options">
+            @foreach (var opt in _rangeOptions)
+            {
+                <button type="button"
+                        class="chip @(opt == _days ? "active" : "")"
+                        @onclick="() => ChangeRange(opt)">
+                    @opt<small>@L["DaysShort"]</small>
+                </button>
+            }
+        </div>
+    </section>
+
+    @if (_loading)
+    {
+        @for (var i = 0; i < 3; i++)
+        {
+            <article class="glass-card history-card">
+                <header class="hc-head">
+                    <SkeletonBlock Width="42px" Height="42px" Rounded="circle" />
+                    <div style="flex:1; display:flex; flex-direction:column; gap:6px;">
+                        <SkeletonBlock Width="40%" Height="16px" />
+                        <SkeletonBlock Width="25%" Height="11px" />
+                    </div>
+                </header>
+                <div class="hc-stats">
+                    <SkeletonBlock Width="100%" Height="48px" Rounded="md" />
+                </div>
+            </article>
+        }
+    }
+    else if (_sessions is { Count: > 0 })
+    {
+        @foreach (var session in _sessions)
+        {
+            var pct = session.TotalSets == 0
+                ? 0
+                : (int)Math.Round(session.CompletedSets * 100.0 / session.TotalSets);
+            <article class="glass-card history-card">
+                <header class="hc-head">
+                    <div class="hc-date">
+                        <Icon Name="calendar_today" />
+                        <div>
+                            <h3>@FormatDate(session.Date)</h3>
+                            <p class="muted small">@string.Format(L["OfCompleted"], session.CompletedSets, session.TotalSets)</p>
+                        </div>
+                    </div>
+                    <div class="hc-pct">@pct%</div>
+                </header>
+
+                <div class="hc-stats">
+                    <div class="stat-tile">
+                        <Icon Name="layers" />
+                        <span class="big">@session.CompletedSets<small>/@session.TotalSets</small></span>
+                        <span class="muted small">@L["SetsLower"]</span>
+                    </div>
+                    <div class="stat-tile">
+                        <Icon Name="exercise" />
+                        <span class="big">@session.Exercises.Count</span>
+                        <span class="muted small">@L["Exercises"]</span>
+                    </div>
+                    <div class="stat-tile">
+                        <Icon Name="monitoring" />
+                        <span class="big">@session.TotalVolume.ToString("0")<small>@L["KgShort"]</small></span>
+                        <span class="muted small">@L["VolumeLabel"]</span>
+                    </div>
+                </div>
+
+                <details class="hc-details">
+                    <summary>
+                        <Icon Name="expand_more" />
+                        @string.Format(L["ShowBreakdown"], session.Exercises.Count)
+                    </summary>
+                    <div class="hc-exercises">
+                        @foreach (var ex in session.Exercises)
+                        {
+                            <div class="hc-exercise">
+                                <div class="hcx-head">
+                                    <div class="hcx-cover">
+                                        @if (!string.IsNullOrEmpty(ex.ImageUrl))
+                                        {
+                                            <img src="@ex.ImageUrl" alt="@ex.ExerciseName" />
+                                        }
+                                        else
+                                        {
+                                            <Icon Name="fitness_center" />
+                                        }
+                                    </div>
+                                    <div class="hcx-title">
+                                        <h4>@ex.ExerciseName</h4>
+                                        <p class="muted small">
+                                            <Icon Name="layers" Class="inline-ic" /> @ex.SetsCompleted @L["SetsLower"]
+                                            @if (ex.HeaviestWeight.HasValue)
+                                            {
+                                                <span> · <Icon Name="trending_up" Class="inline-ic" />
+                                                       @L["TopWeight"]: <strong>@ex.HeaviestWeight.Value.ToString("0.##")</strong>@L["KgShort"]</span>
+                                            }
+                                            @if (ex.BestReps.HasValue)
+                                            {
+                                                <span> · @L["TopReps"]: <strong>@ex.BestReps</strong></span>
+                                            }
+                                        </p>
+                                    </div>
+                                    <div class="hcx-volume">
+                                        <span class="big">@ex.Volume.ToString("0")<small>@L["KgShort"]</small></span>
+                                        <span class="muted small">@L["VolumeLabel"]</span>
+                                    </div>
+                                </div>
+
+                                @if (ex.Sets.Any())
+                                {
+                                    <div class="set-table">
+                                        <div class="set-row head">
+                                            <span class="col-num">#</span>
+                                            <span class="col-target">@L["LoggedWeight"]</span>
+                                            <span class="col-prev">@L["LoggedReps"]</span>
+                                            <span class="col-act">@L["DoneCol"]</span>
+                                        </div>
+                                        @foreach (var s in ex.Sets)
+                                        {
+                                            <div class="set-row @(s.Completed ? "done" : "")">
+                                                <span class="col-num">@s.SetNumber</span>
+                                                <span class="col-target">
+                                                    <strong>@(s.ActualWeight?.ToString("0.##") ?? "—")</strong>
+                                                    <small>@L["KgShort"]</small>
+                                                </span>
+                                                <span class="col-prev">
+                                                    <strong>@(s.ActualReps?.ToString() ?? "—")</strong>
+                                                    <small>@L["RepsPh"]</small>
+                                                </span>
+                                                <span class="col-act">
+                                                    @if (s.Completed)
+                                                    {
+                                                        <Icon Name="check_circle" Class="ic-success" />
+                                                    }
+                                                    else
+                                                    {
+                                                        <Icon Name="radio_button_unchecked" Class="muted" />
+                                                    }
+                                                </span>
+                                            </div>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </details>
+            </article>
+        }
+    }
+    else
+    {
+        <section class="glass-card empty-state">
+            <Icon Name="history_toggle_off" />
+            <h3>@L["NoHistoryTitle"]</h3>
+            <p class="muted">@L["NoHistoryHint"]</p>
+            <a href="trainee/workout" class="btn btn-primary">
+                <Icon Name="play_arrow" /> @L["StartWorkout"]
+            </a>
+        </section>
+    }
+</div>
+
+@code {
+    private bool _loading = true;
+    private int _days = 30;
+    private readonly int[] _rangeOptions = new[] { 7, 14, 30, 90 };
+    private List<WorkoutSessionHistoryModel>? _sessions;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            _sessions = await Workouts.GetMyHistoryAsync(_days);
+        }
+        catch (Exception ex)
+        {
+            Toasts.Error(ex.Message);
+            _sessions = new();
+        }
+        _loading = false;
+    }
+
+    private async Task ChangeRange(int days)
+    {
+        if (days == _days) return;
+        _days = days;
+        await LoadAsync();
+    }
+
+    private static string FormatDate(DateOnly d)
+    {
+        // "Mon, Jun 7" — short and locale-aware via current culture.
+        var dt = d.ToDateTime(TimeOnly.MinValue);
+        return dt.ToString("ddd, MMM d");
+    }
+}

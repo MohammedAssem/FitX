@@ -1,0 +1,17 @@
+<div class="activity-row glass-card">
+    <div class="activity-avatar">@Initials</div>
+    <div class="activity-meta">
+        <p class="activity-name">@Name</p>
+        <p class="muted small">@Action</p>
+    </div>
+    <span class="activity-tag">@Tag</span>
+    <Icon Name="check_circle" Class="activity-check" />
+</div>
+
+@code {
+    [Parameter] public string Name { get; set; } = "";
+    [Parameter] public string Action { get; set; } = "";
+    [Parameter] public string Tag { get; set; } = "";
+    private string Initials => string.IsNullOrWhiteSpace(Name) ? "?"
+        : string.Concat(Name.Split(' ').Take(2).Select(p => p[0])).ToUpper();
+}

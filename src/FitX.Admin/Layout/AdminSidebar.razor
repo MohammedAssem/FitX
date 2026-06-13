@@ -1,0 +1,114 @@
+@using FitX.Client.Components
+@using FitX.Client.Resources
+@using FitX.Client.Services
+@inject AuthService AuthSvc
+@inject IStringLocalizer<SharedResources> L
+@inject SidebarState SidebarState
+@inject NavigationManager Nav
+@implements IDisposable
+
+@*
+    Admin-portal sidebar. Contains ONLY the Admin and SuperAdmin sections.
+    Trainee and Coach sections live in FitX.Client/Layout/Sidebar.razor.
+*@
+
+@if (SidebarState.IsOpen)
+{
+    <div class="sidebar-backdrop" @onclick="SidebarState.Close"></div>
+}
+
+<aside class="sidebar @(SidebarState.IsOpen ? "open" : "")">
+    <div class="sidebar-brand">
+        <span class="brand-mark">FX</span>
+        <div>
+            <div class="brand-name">@L["AppName"]</div>
+            <div class="brand-sub">@RoleLabel</div>
+        </div>
+        <button class="icon-btn sidebar-close" @onclick="SidebarState.Close" aria-label="Close">
+            <Icon Name="close" />
+        </button>
+    </div>
+
+    <nav class="sidebar-nav" @onclick="OnNavClick">
+
+        <AuthorizeView Roles="SuperAdmin">
+            <Authorized>
+                <p class="nav-section-label">@L["Dashboard"]</p>
+                <NavItem Href="superadmin/dashboard" Icon="dashboard"        Label="@L["Dashboard"]" />
+
+                <p class="nav-section-label">SUPER ADMIN</p>
+                <NavItem Href="superadmin/reports"     Icon="analytics"        Label="@L["SmartReports"]" />
+                <NavItem Href="superadmin/gyms"        Icon="fitness_center"   Label="@L["Gyms"]" />
+                <NavItem Href="superadmin/plans"       Icon="card_membership"  Label="@L["SubscriptionPlans"]" />
+                <NavItem Href="superadmin/analytics"   Icon="insights"         Label="@L["Analytics"]" />
+                <NavItem Href="superadmin/users"       Icon="group"            Label="@L["Users"]" />
+                <NavItem Href="superadmin/assessments" Icon="assignment"       Label="@L["AssessmentsNav"]" />
+                <NavItem Href="superadmin/contact"     Icon="mail"             Label="@L["Inbox"]" />
+
+                <p class="nav-section-label">@L["Workouts"]</p>
+                <NavItem Href="superadmin/exercises"        Icon="exercise"             Label="@L["Exercises"]" />
+                <NavItem Href="superadmin/workout-days"     Icon="today"                Label="@L["WorkoutDays"]" />
+                <NavItem Href="superadmin/workout-exercises" Icon="format_list_numbered" Label="@L["WorkoutExercises"]" />
+            </Authorized>
+        </AuthorizeView>
+
+        <AuthorizeView Roles="Admin">
+            <Authorized>
+                <p class="nav-section-label">@L["Dashboard"]</p>
+                <NavItem Href="admin/dashboard"      Icon="dashboard"        Label="@L["Dashboard"]" />
+
+                <p class="nav-section-label">ADMIN</p>
+                <NavItem Href="admin/users"          Icon="manage_accounts"  Label="@L["Users"]" />
+                <NavItem Href="admin/coaches"        Icon="sports"           Label="@L["Coaches"]" />
+                <NavItem Href="admin/players"        Icon="group"            Label="@L["Players"]" />
+                <NavItem Href="admin/assessments"    Icon="assignment"       Label="@L["AssessmentsNav"]" />
+                <NavItem Href="admin/meal-plans"     Icon="restaurant"       Label="@L["MealPlansNav"]" />
+                <NavItem Href="admin/subscriptions"  Icon="card_membership"  Label="@L["Subscriptions"]" />
+                <NavItem Href="admin/contact"        Icon="mail"             Label="@L["Inbox"]" />
+                <NavItem Href="admin/reports"        Icon="analytics"        Label="@L["Reports"]" />
+
+                <p class="nav-section-label">@L["Workouts"]</p>
+                <NavItem Href="admin/exercises"          Icon="exercise"             Label="@L["Exercises"]" />
+                <NavItem Href="admin/workout-days"       Icon="today"                Label="@L["WorkoutDays"]" />
+                <NavItem Href="admin/workout-exercises"  Icon="format_list_numbered" Label="@L["WorkoutExercises"]" />
+            </Authorized>
+        </AuthorizeView>
+
+        <p class="nav-section-label">@L["General"]</p>
+        <NavItem Href="notifications" Icon="notifications" Label="@L["Notifications"]" />
+        <NavItem Href="contact"       Icon="support_agent" Label="@L["ContactUs"]" />
+    </nav>
+
+    <div class="sidebar-footer">
+        <p class="motto">@L["Motto"]</p>
+    </div>
+</aside>
+
+@code {
+    private UserInfo? _user;
+
+    private string RoleLabel => _user?.Role switch
+    {
+        "SuperAdmin" => "System Owner",
+        "Admin"      => "Gym Owner",
+        _            => "Administrator"
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        _user = await AuthSvc.GetCurrentUserAsync();
+        SidebarState.OnChange += StateHasChanged;
+        Nav.LocationChanged += OnLocationChanged;
+    }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+        => SidebarState.Close();
+
+    private void OnNavClick() => SidebarState.Close();
+
+    public void Dispose()
+    {
+        SidebarState.OnChange -= StateHasChanged;
+        Nav.LocationChanged -= OnLocationChanged;
+    }
+}

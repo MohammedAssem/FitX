@@ -1,0 +1,99 @@
+@namespace FitX.Client.Components
+@*
+    Tiny inline trend line used inside KPI tiles.
+    Pure-SVG, zero dependencies, RTL-safe (the line draws left→right
+    in logical reading order regardless of page direction because we
+    pin the SVG viewBox to 0..W).
+*@
+
+@if (Points is { Count: >= 2 })
+{
+    <svg class="spark @CssClass" viewBox="0 0 @W @H" preserveAspectRatio="none" role="img" aria-label="Trend">
+        @* Area gradient fill — only renders if FillArea is true. *@
+        @if (FillArea)
+        {
+            <defs>
+                <linearGradient id="spark-grad-@_uid" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%"   stop-color="@Stroke" stop-opacity="0.32" />
+                    <stop offset="100%" stop-color="@Stroke" stop-opacity="0.00" />
+                </linearGradient>
+            </defs>
+            <path d="@AreaPath" fill="url(#spark-grad-@_uid)" />
+        }
+        <path d="@LinePath" fill="none" stroke="@Stroke" stroke-width="@StrokeWidth"
+              stroke-linejoin="round" stroke-linecap="round" />
+        @if (ShowEndDot && _last is var (lx, ly))
+        {
+            <circle cx="@lx.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
+                    cy="@ly.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
+                    r="2.5" fill="@Stroke" />
+        }
+    </svg>
+}
+else
+{
+    <svg class="spark spark-empty @CssClass" viewBox="0 0 @W @H" preserveAspectRatio="none" aria-hidden="true">
+        <line x1="0" y1="@(H/2)" x2="@W" y2="@(H/2)" stroke="var(--outline-variant)" stroke-dasharray="2 3" />
+    </svg>
+}
+
+@code {
+    [Parameter, EditorRequired] public List<TimePointModel>? Points { get; set; }
+    [Parameter] public string Stroke { get; set; } = "var(--primary)";
+    [Parameter] public double StrokeWidth { get; set; } = 1.6;
+    [Parameter] public int W { get; set; } = 120;
+    [Parameter] public int H { get; set; } = 36;
+    [Parameter] public bool FillArea { get; set; } = true;
+    [Parameter] public bool ShowEndDot { get; set; } = true;
+    [Parameter] public string CssClass { get; set; } = "";
+
+    /// <summary>Unique id so multiple sparklines on the same page don't share a gradient.</summary>
+    private readonly string _uid = Guid.NewGuid().ToString("N")[..6];
+
+    private string LinePath = "";
+    private string AreaPath = "";
+    private (double X, double Y)? _last;
+
+    protected override void OnParametersSet()
+    {
+        if (Points is null || Points.Count < 2) { LinePath = AreaPath = ""; _last = null; return; }
+
+        var values = Points.Select(p => (double)p.Value).ToArray();
+        var min = values.Min();
+        var max = values.Max();
+        var range = max - min;
+        if (range < 0.0001) range = 1; // flat line ⇒ centre it
+
+        var stepX = (double)W / (Points.Count - 1);
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        var line = new System.Text.StringBuilder();
+        var area = new System.Text.StringBuilder();
+
+        for (var i = 0; i < Points.Count; i++)
+        {
+            var x = i * stepX;
+            // Y axis is inverted: high value → small y.
+            var y = H - ((values[i] - min) / range) * (H - 2) - 1;
+
+            if (i == 0)
+            {
+                line.Append("M").Append(x.ToString("0.##", inv)).Append(' ').Append(y.ToString("0.##", inv));
+                area.Append("M").Append(x.ToString("0.##", inv)).Append(' ').Append(H.ToString(inv))
+                    .Append(" L").Append(x.ToString("0.##", inv)).Append(' ').Append(y.ToString("0.##", inv));
+            }
+            else
+            {
+                line.Append(" L").Append(x.ToString("0.##", inv)).Append(' ').Append(y.ToString("0.##", inv));
+                area.Append(" L").Append(x.ToString("0.##", inv)).Append(' ').Append(y.ToString("0.##", inv));
+            }
+
+            if (i == Points.Count - 1) _last = (x, y);
+        }
+
+        area.Append(" L").Append(((Points.Count - 1) * stepX).ToString("0.##", inv))
+            .Append(' ').Append(H.ToString(inv)).Append(" Z");
+
+        LinePath = line.ToString();
+        AreaPath = area.ToString();
+    }
+}

@@ -1,0 +1,607 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute name="space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+
+  <data name="AppName"><value>فيت إكس</value></data>
+  <data name="Tagline"><value>بروتوكول الأداء</value></data>
+  <data name="Motto"><value>الانضباط فوق الحماس</value></data>
+
+  <data name="Login"><value>تسجيل الدخول</value></data>
+  <data name="Logout"><value>تسجيل الخروج</value></data>
+  <data name="Register"><value>إنشاء حساب</value></data>
+  <data name="WelcomeBack"><value>مرحبًا بعودتك</value></data>
+  <data name="WelcomeBackSub"><value>سجّل دخولك لمتابعة رحلتك التدريبية.</value></data>
+  <data name="EmailOrPhone"><value>الهاتف أو البريد الإلكتروني</value></data>
+  <data name="Password"><value>كلمة المرور</value></data>
+  <data name="ForgotPassword"><value>هل نسيت كلمة المرور؟</value></data>
+  <data name="ForgotPasswordTitle"><value>إعادة تعيين كلمة المرور</value></data>
+  <data name="ForgotPasswordSub"><value>أدخل البريد الإلكتروني أو رقم الهاتف المسجل. إذا وجدنا حسابًا مطابقًا، فسنرسل لك رابطًا لتعيين كلمة مرور جديدة.</value></data>
+  <data name="SendResetLink"><value>إرسال رابط الاستعادة</value></data>
+  <data name="ResetLinkSent"><value>إذا كان هناك حساب مسجّل بهذه البيانات، فقد تم إرسال رابط الاستعادة.</value></data>
+  <data name="ResetPasswordTitle"><value>تعيين كلمة مرور جديدة</value></data>
+  <data name="ResetPasswordSub"><value>اختر كلمة مرور قوية لحماية حسابك.</value></data>
+  <data name="NewPassword"><value>كلمة المرور الجديدة</value></data>
+  <data name="ConfirmPassword"><value>تأكيد كلمة المرور</value></data>
+  <data name="UpdatePassword"><value>تحديث كلمة المرور</value></data>
+  <data name="PasswordsDoNotMatch"><value>كلمتا المرور غير متطابقتين</value></data>
+  <data name="PasswordResetSuccess"><value>تم تحديث كلمة المرور. يمكنك الآن تسجيل الدخول.</value></data>
+  <data name="InvalidResetToken"><value>هذا الرابط غير صالح أو منتهي الصلاحية. يرجى طلب رابط جديد.</value></data>
+  <data name="BackToLogin"><value>العودة لتسجيل الدخول</value></data>
+  <data name="DevTokenLabel"><value>رابط الاستعادة (للاختبار، لم يتم إرسال بريد بعد):</value></data>
+  <data name="DontHaveAccount"><value>ليس لديك حساب؟</value></data>
+  <data name="AlreadyHaveAccount"><value>لديك حساب بالفعل؟</value></data>
+  <data name="CreateAccount"><value>إنشاء حساب</value></data>
+  <data name="StartTraining"><value>ابدأ التدريب بانضباط.</value></data>
+  <data name="FullName"><value>الاسم الكامل</value></data>
+  <data name="PhoneNumber"><value>رقم الهاتف</value></data>
+  <data name="EmailOptional"><value>البريد الإلكتروني (اختياري)</value></data>
+  <data name="Gym"><value>الصالة الرياضية</value></data>
+  <data name="GymSearchPlaceholder"><value>اكتب 4 أحرف على الأقل للبحث…</value></data>
+  <data name="LoginFailed"><value>فشل تسجيل الدخول</value></data>
+  <data name="InvalidCredentials"><value>بيانات الاعتماد غير صحيحة</value></data>
+
+  <data name="Dashboard"><value>لوحة التحكم</value></data>
+  <data name="Workout"><value>التمرين</value></data>
+  <data name="Workouts"><value>التمارين</value></data>
+  <data name="Exercises"><value>قائمة التمارين</value></data>
+  <data name="WorkoutDays"><value>أيام التمرين</value></data>
+  <data name="WorkoutExercises"><value>تمارين اليوم</value></data>
+  <data name="CreateWorkout"><value>إنشاء تمرين</value></data>
+  <data name="DietPlans"><value>الخطط الغذائية</value></data>
+  <data name="General"><value>عام</value></data>
+  <data name="Players"><value>اللاعبون</value></data>
+  <data name="Coaches"><value>المدربون</value></data>
+  <data name="Templates"><value>القوالب</value></data>
+  <data name="Progress"><value>التقدم</value></data>
+  <data name="Diet"><value>النظام الغذائي</value></data>
+  <data name="Profile"><value>الملف الشخصي</value></data>
+  <data name="Subscriptions"><value>الاشتراكات</value></data>
+  <data name="Reports"><value>التقارير</value></data>
+  <data name="Analytics"><value>التحليلات</value></data>
+  <data name="Users"><value>المستخدمون</value></data>
+  <data name="Gyms"><value>الصالات الرياضية</value></data>
+  <data name="SubscriptionPlans"><value>خطط الاشتراك</value></data>
+
+  <data name="ActiveProgram"><value>البرنامج النشط</value></data>
+  <data name="DailyGoal"><value>الهدف اليومي</value></data>
+  <data name="StartWorkout"><value>بدء التمرين</value></data>
+  <data name="StartTimer"><value>بدء المؤقت</value></data>
+  <data name="CompleteSet"><value>إنهاء المجموعة</value></data>
+  <data name="UpcomingSession"><value>الجلسة القادمة</value></data>
+  <data name="CurrentWeight"><value>الوزن الحالي</value></data>
+  <data name="CaloriesBurned"><value>السعرات المحروقة</value></data>
+  <data name="ActiveMinutes"><value>الدقائق النشطة</value></data>
+  <data name="Attendance"><value>الحضور</value></data>
+
+  <data name="Save"><value>حفظ</value></data>
+  <data name="Cancel"><value>إلغاء</value></data>
+  <data name="Delete"><value>حذف</value></data>
+  <data name="Edit"><value>تعديل</value></data>
+  <data name="Add"><value>إضافة</value></data>
+  <data name="Search"><value>بحث</value></data>
+  <data name="Loading"><value>جاري التحميل…</value></data>
+  <data name="ComingSoon"><value>قريبًا</value></data>
+
+  <data name="ContactUs"><value>تواصل معنا</value></data>
+  <data name="ContactSub"><value>تواصل مع متخصصي الأداء لدينا.</value></data>
+  <data name="MessagePlaceholder"><value>كيف يمكننا مساعدتك على تحقيق أهدافك؟</value></data>
+  <data name="Message"><value>الرسالة</value></data>
+  <data name="SendMessage"><value>إرسال الرسالة</value></data>
+  <data name="MessageSent"><value>تم إرسال الرسالة — سنرد عليك قريبًا.</value></data>
+  <data name="Phone"><value>الهاتف</value></data>
+  <data name="Address"><value>العنوان</value></data>
+  <data name="JoinCommunity"><value>انضم إلى المجتمع</value></data>
+  <data name="Inbox"><value>صندوق الوارد</value></data>
+  <data name="ContactMessages"><value>رسائل التواصل</value></data>
+  <data name="Unread"><value>غير مقروءة</value></data>
+  <data name="Read"><value>مقروءة</value></data>
+  <data name="Handled"><value>تمت معالجتها</value></data>
+  <data name="MarkAsHandled"><value>تم الرد</value></data>
+  <data name="MarkAsUnread"><value>وضع كغير مقروءة</value></data>
+  <data name="MarkAsRead"><value>وضع كمقروءة</value></data>
+  <data name="ReplyByEmail"><value>الرد بالبريد الإلكتروني</value></data>
+  <data name="NoMessages"><value>لا توجد رسائل مطابقة للتصفية الحالية.</value></data>
+
+  <data name="WelcomeTo"><value>أهلاً بك في</value></data>
+  <data name="Welcome"><value>أهلاً</value></data>
+  <data name="Account"><value>الحساب</value></data>
+  <data name="Notifications"><value>الإشعارات</value></data>
+  <data name="MarkAllRead"><value>وضع الكل كمقروء</value></data>
+  <data name="NoNotifications"><value>لا توجد إشعارات.</value></data>
+  <data name="JustNow"><value>الآن</value></data>
+  <data name="MinutesAgo"><value>منذ {0} دقيقة</value></data>
+  <data name="HoursAgo"><value>منذ {0} ساعة</value></data>
+  <data name="DaysAgo"><value>منذ {0} يومًا</value></data>
+  <data name="ActiveSessions"><value>لديك {0} جلسات مجدولة اليوم.</value></data>
+  <data name="WelcomeBackName"><value>مرحبًا بعودتك يا {0}</value></data>
+  <data name="QuickActions"><value>إجراءات سريعة</value></data>
+  <data name="RecentActivity"><value>النشاط الأخير</value></data>
+  <data name="ViewAll"><value>عرض الكل</value></data>
+  <data name="AddPlayer"><value>إضافة لاعب</value></data>
+  <data name="CreateTemplate"><value>إنشاء قالب</value></data>
+  <data name="Broadcast"><value>إعلان عام</value></data>
+  <data name="TotalPlayers"><value>إجمالي اللاعبين</value></data>
+  <data name="ActiveNow"><value>النشطون الآن</value></data>
+  <data name="ExpiredSub"><value>اشتراكات منتهية</value></data>
+  <data name="NewRequests"><value>طلبات جديدة</value></data>
+  <data name="MyPlayers"><value>لاعبيّ</value></data>
+  <data name="NewPlayer"><value>لاعب جديد</value></data>
+  <data name="SearchAthletes"><value>ابحث عن لاعب…</value></data>
+  <data name="AllTab"><value>الكل</value></data>
+  <data name="ActiveTab"><value>نشط</value></data>
+  <data name="ExpiredTab"><value>منتهٍ</value></data>
+  <data name="LastWorkout"><value>آخر تمرين</value></data>
+  <data name="Adherence"><value>الالتزام</value></data>
+  <data name="HypertrophyA"><value>تضخيم أ: الصدر والترايسبس</value></data>
+  <data name="HeroMeta"><value>{0} تمرين · {1} دقيقة · الكثافة: {2}</value></data>
+
+  <data name="DailySummary"><value>الملخص اليومي</value></data>
+  <data name="Calories"><value>السعرات</value></data>
+  <data name="Protein"><value>البروتين</value></data>
+  <data name="Carbs"><value>الكربوهيدرات</value></data>
+  <data name="Fats"><value>الدهون</value></data>
+  <data name="Breakfast"><value>الفطور</value></data>
+  <data name="Lunch"><value>الغداء</value></data>
+  <data name="Dinner"><value>العشاء</value></data>
+  <data name="PreWorkout"><value>قبل التمرين</value></data>
+  <data name="PostWorkout"><value>بعد التمرين</value></data>
+  <data name="Snack"><value>وجبة خفيفة</value></data>
+  <data name="AddMeal"><value>+ إضافة وجبة</value></data>
+  <data name="Kcal"><value>سعرة</value></data>
+  <data name="Grams"><value>جم</value></data>
+
+  <data name="ChestAndTriceps"><value>يوم الصدر والترايسبس</value></data>
+  <data name="CurrentProgress"><value>التقدم الحالي</value></data>
+  <data name="OfCompleted"><value>{0} من {1} مكتملة</value></data>
+  <data name="Details"><value>التفاصيل</value></data>
+  <data name="Sets"><value>المجموعات</value></data>
+  <data name="Reps"><value>التكرارات</value></data>
+  <data name="Weight"><value>الوزن</value></data>
+  <data name="WeightTracker"><value>متتبع الوزن</value></data>
+  <data name="Last30Days"><value>آخر 30 يومًا</value></data>
+  <data name="Measurements"><value>القياسات</value></data>
+  <data name="Chest"><value>الصدر</value></data>
+  <data name="Waist"><value>الخصر</value></data>
+  <data name="Arm"><value>الذراع</value></data>
+  <data name="BodyFat"><value>نسبة الدهون</value></data>
+  <data name="LogProgress"><value>+ تسجيل تقدم</value></data>
+
+  <data name="High"><value>عالية</value></data>
+  <data name="Medium"><value>متوسطة</value></data>
+  <data name="Low"><value>منخفضة</value></data>
+
+  <!-- Exercises page -->
+  <data name="ExercisesSub"><value>مكتبة التمارين المستخدمة في كل قوالب التدريب.</value></data>
+  <data name="NewExercise"><value>تمرين جديد</value></data>
+  <data name="EditExercise"><value>تعديل التمرين</value></data>
+  <data name="ExerciseSearchHint"><value>الاسم / العضلة / المعدات / النوع</value></data>
+  <data name="NoExercises"><value>لا توجد تمارين.</value></data>
+  <data name="AddFirstOne"><value>أضف التمرين الأول</value></data>
+  <data name="ConfirmDeleteExercise"><value>هل تريد حذف {0} نهائيًا؟</value></data>
+  <data name="DeleteExerciseWarning"><value>لا يمكن التراجع عن هذا الإجراء. إذا كان التمرين مستخدمًا في أي خطة، فسيتم رفض الحذف — قم بإزالته من تلك الخطط أولًا.</value></data>
+  <data name="NameRequired"><value>الاسم مطلوب.</value></data>
+  <data name="Name"><value>الاسم</value></data>
+  <data name="ArabicNameLabel"><value>الاسم بالعربية</value></data>
+  <data name="TargetMuscle"><value>العضلة المستهدفة</value></data>
+  <data name="Equipment"><value>المعدات</value></data>
+  <data name="Difficulty"><value>المستوى</value></data>
+  <data name="Beginner"><value>مبتدئ</value></data>
+  <data name="Intermediate"><value>متوسط</value></data>
+  <data name="Advanced"><value>متقدم</value></data>
+  <data name="Pro"><value>محترف</value></data>
+  <data name="Elite"><value>نخبة</value></data>
+  <data name="ExerciseType"><value>نوع التمرين</value></data>
+  <data name="DefaultSets"><value>عدد المجموعات الافتراضي</value></data>
+  <data name="DefaultReps"><value>عدد التكرارات الافتراضي</value></data>
+  <data name="RestTime"><value>زمن الراحة</value></data>
+  <data name="Featured"><value>مميّز</value></data>
+  <data name="Active"><value>مفعّل</value></data>
+  <data name="Description"><value>الوصف</value></data>
+  <data name="ShortCoachDesc"><value>وصف مختصر موجّه للمدرب…</value></data>
+  <data name="VideoUrl"><value>رابط الفيديو</value></data>
+  <data name="Video"><value>فيديو</value></data>
+  <data name="Image"><value>الصورة</value></data>
+  <data name="ChooseImage"><value>اختيار صورة</value></data>
+  <data name="Uploading"><value>جارٍ الرفع…</value></data>
+  <data name="OrPasteUrl"><value>…أو ألصق رابط الصورة</value></data>
+  <data name="Remove"><value>إزالة</value></data>
+  <data name="ImageUploaded"><value>تم رفع الصورة</value></data>
+  <data name="UploadFailed"><value>فشل الرفع</value></data>
+  <data name="FileTooLarge"><value>الملف كبير جدًا (الحد الأقصى 5 ميجابايت)</value></data>
+  <data name="ExerciseCreated"><value>تم إنشاء التمرين</value></data>
+  <data name="ExerciseUpdated"><value>تم تحديث التمرين</value></data>
+  <data name="ExerciseDeleted"><value>تم حذف التمرين</value></data>
+  <data name="Steps"><value>الخطوات</value></data>
+  <data name="AddStep"><value>إضافة خطوة</value></data>
+  <data name="StepPlaceholder"><value>اكتب خطوة من خطوات الأداء…</value></data>
+  <data name="Benefits"><value>الفوائد</value></data>
+  <data name="AddBenefit"><value>إضافة فائدة</value></data>
+  <data name="BenefitPlaceholder"><value>ماذا يفيد هذا التمرين؟</value></data>
+  <data name="CommonMistakes"><value>الأخطاء الشائعة</value></data>
+  <data name="AddMistake"><value>إضافة خطأ</value></data>
+  <data name="MistakePlaceholder"><value>تحذير من خطأ شائع…</value></data>
+  <data name="Create"><value>إنشاء</value></data>
+  <data name="SaveChanges"><value>حفظ التعديلات</value></data>
+  <data name="Prev"><value>السابق</value></data>
+  <data name="Next"><value>التالي</value></data>
+  <data name="Page"><value>صفحة</value></data>
+
+  <!-- Video modal -->
+  <data name="VideoCantEmbed"><value>لا يمكن تشغيل هذا الرابط هنا</value></data>
+  <data name="VideoEmbedHint"><value>قم بتحرير هذا التمرين وألصق رابط يوتيوب مباشر (https://www.youtube.com/watch?v=…) أو رابط Vimeo لعرضه مدمجًا.</value></data>
+  <data name="WatchOnYouTube"><value>فتح في تبويب جديد</value></data>
+  <data name="NoVideoUrl"><value>لم يتم تعيين فيديو لهذا التمرين.</value></data>
+
+  <!-- Coach workout-exercises page -->
+  <data name="WorkoutExercisesSub"><value>عناصر تمارين اليوم (المجموعات، التكرارات، الأوزان، الراحة، الترتيب).</value></data>
+  <data name="NewLine"><value>عنصر جديد</value></data>
+  <data name="EditLine"><value>تعديل عنصر التمرين</value></data>
+  <data name="WeSearchHint"><value>التمرين / اليوم / الخطة / الملاحظات</value></data>
+  <data name="AllPlans"><value>كل الخطط</value></data>
+  <data name="AllDays"><value>كل الأيام</value></data>
+  <data name="NoWorkoutExercises"><value>لا توجد تمارين تطابق هذا الفلتر.</value></data>
+  <data name="Plan"><value>الخطة</value></data>
+  <data name="DayLabel"><value>اليوم</value></data>
+  <data name="ExerciseLabel"><value>التمرين</value></data>
+  <data name="SelectDots"><value>اختر…</value></data>
+  <data name="SelectExercise"><value>اختر تمرينًا…</value></data>
+  <data name="RegularWeight"><value>وزن موحّد</value></data>
+  <data name="PerSetWeights"><value>وزن لكل مجموعة</value></data>
+  <data name="SetsCaps"><value>المجموعات</value></data>
+  <data name="RepsCaps"><value>التكرارات</value></data>
+  <data name="RestCaps"><value>راحة</value></data>
+  <data name="WeightKg"><value>الوزن (كجم)</value></data>
+  <data name="WeightKgPh"><value>مثال: 50</value></data>
+  <data name="RepsLower"><value>تكرار</value></data>
+  <data name="RepsDefault"><value>عدد التكرارات الافتراضي</value></data>
+  <data name="RestSeconds"><value>الراحة (ثوانٍ)</value></data>
+  <data name="SetByWeight"><value>وزن كل مجموعة على حدة</value></data>
+  <data name="AddSet"><value>إضافة مجموعة</value></data>
+  <data name="SortOrder"><value>ترتيب العرض</value></data>
+  <data name="Notes"><value>ملاحظات</value></data>
+  <data name="NotesPh"><value>إشارات للأداء، الإيقاع، الأسلوب…</value></data>
+  <data name="PickPlan"><value>اختر خطة.</value></data>
+  <data name="PickDay"><value>اختر يومًا.</value></data>
+  <data name="PickExercise"><value>اختر تمرينًا.</value></data>
+  <data name="AtLeastOneSet"><value>أضف مجموعة واحدة على الأقل.</value></data>
+  <data name="LineAdded"><value>تمت الإضافة</value></data>
+  <data name="LineUpdated"><value>تم التحديث</value></data>
+  <data name="LineDeleted"><value>تم الحذف</value></data>
+  <data name="ConfirmDeleteLine"><value>هل تريد حذف {0} نهائيًا من اليوم {1}؟</value></data>
+  <data name="DeleteLineWarning"><value>إذا سبق للمتدرب أن سجّل مجموعات لهذا العنصر، فسيتم رفض الحذف.</value></data>
+  <data name="KgShort"><value>كجم</value></data>
+
+  <!-- Trainee workout tracker -->
+  <data name="TodayWorkout"><value>تمرين اليوم</value></data>
+  <data name="NoAssignedWorkout"><value>لا يوجد تمرين مخصّص لك. تواصل مع مدربك.</value></data>
+  <data name="SetsLower"><value>مجموعات</value></data>
+  <data name="Rest"><value>راحة</value></data>
+  <data name="Done"><value>منجز</value></data>
+  <data name="Target"><value>الهدف</value></data>
+  <data name="Previous"><value>السابق</value></data>
+  <data name="Today"><value>اليوم</value></data>
+  <data name="NoHistory"><value>لا يوجد سجل</value></data>
+  <data name="KgPh"><value>كجم</value></data>
+  <data name="RepsPh"><value>تكرار</value></data>
+  <data name="SetLogged"><value>تم تسجيل المجموعة</value></data>
+  <data name="SetReopened"><value>تمت إعادة فتح المجموعة</value></data>
+  <data name="MarkSetDone"><value>تأكيد أن المجموعة قد أُديت</value></data>
+  <data name="MarkSetUndone"><value>إلغاء تأكيد الأداء</value></data>
+  <data name="MarkDoneTooltip"><value>اضغط بعد إنهاء هذه المجموعة. خطة المدرب تبقى كما هي.</value></data>
+  <data name="CheckboxHint"><value>أكّد كل مجموعة عند الانتهاء منها. هذا التأكيد يُسجّل تقدّمك فقط ولا يُعدّل الخطة التي وضعها المدرب.</value></data>
+  <data name="TargetFromCoach"><value>من المدرب</value></data>
+  <data name="DoneCol"><value>منجز</value></data>
+
+  <!-- Trainee workout history (Stage 20) -->
+  <data name="WorkoutHistoryNav"><value>سجل التمارين</value></data>
+  <data name="WorkoutHistoryTitle"><value>سجل التمارين</value></data>
+  <data name="WorkoutHistorySub"><value>آخر {0} يوماً من تدريبك، الأحدث أولاً.</value></data>
+  <data name="LookBack"><value>المدة</value></data>
+  <data name="DaysShort"><value>ي</value></data>
+  <data name="VolumeLabel"><value>الحجم</value></data>
+  <data name="TopWeight"><value>أعلى وزن</value></data>
+  <data name="TopReps"><value>أعلى عدد تكرارات</value></data>
+  <data name="LoggedWeight"><value>الوزن</value></data>
+  <data name="LoggedReps"><value>التكرارات</value></data>
+  <data name="ShowBreakdown"><value>عرض التفاصيل ({0} تمارين)</value></data>
+  <data name="NoHistoryTitle"><value>لا توجد جلسات مسجّلة بعد</value></data>
+  <data name="NoHistoryHint"><value>بمجرد إتمامك لعدّة مجموعات ستظهر هنا لتتبّع تقدمك بمرور الوقت.</value></data>
+
+  <!-- Register stepper / profile -->
+  <data name="StepAccount"><value>الحساب</value></data>
+  <data name="StepAccountSub"><value>بيانات تسجيل الدخول</value></data>
+  <data name="StepPersonal"><value>الشخصي</value></data>
+  <data name="StepPersonalSub"><value>قياسات الجسم</value></data>
+  <data name="StepGoals"><value>الأهداف</value></data>
+  <data name="StepGoalsSub"><value>ما الذي تتمرّن لأجله</value></data>
+  <data name="Back"><value>رجوع</value></data>
+  <data name="Age"><value>العمر</value></data>
+  <data name="HeightCm"><value>الطول (سم)</value></data>
+  <data name="WeightKgLabel"><value>الوزن (كجم)</value></data>
+  <data name="Gender"><value>الجنس</value></data>
+  <data name="GenderMale"><value>ذكر</value></data>
+  <data name="GenderFemale"><value>أنثى</value></data>
+  <data name="GenderOther"><value>آخر</value></data>
+  <data name="GenderPNTS"><value>أُفضّل عدم التحديد</value></data>
+  <data name="TrainingTarget"><value>هدف التدريب</value></data>
+  <data name="TargetBulking"><value>زيادة كتلة</value></data>
+  <data name="TargetCutting"><value>تنشيف</value></data>
+  <data name="TargetMaintain"><value>محافظة</value></data>
+  <data name="TargetStrength"><value>قوة</value></data>
+  <data name="TargetEndurance"><value>تحمّل</value></data>
+  <data name="TargetMobility"><value>مرونة</value></data>
+  <data name="LevelOfExperience"><value>مستوى الخبرة</value></data>
+  <data name="PhoneRequired"><value>رقم الهاتف مطلوب.</value></data>
+  <data name="PasswordMinLen"><value>يجب ألّا تقلّ كلمة المرور عن 6 أحرف.</value></data>
+  <data name="PickGym"><value>اختر صالة من نتائج البحث.</value></data>
+
+  <!-- Assessment wizard / management -->
+  <data name="AssessmentTitle"><value>تقييم لياقتك</value></data>
+  <data name="AssessmentSub"><value>هذا الاستبيان يساعد المدرّب على وضع الخطة الأمثل لك. يمكنك تعديله متى شئت.</value></data>
+  <data name="MyAssessment"><value>تقييمي</value></data>
+  <data name="AssessmentsNav"><value>التقييمات</value></data>
+  <data name="AssessmentsPageTitle"><value>التقييمات</value></data>
+  <data name="AssessmentsPageSub"><value>إدارة استبيانات المتدربين.</value></data>
+  <data name="AssessmentSearchHint"><value>بحث بالاسم / الهاتف / الهدف / المكان</value></data>
+  <data name="NewAssessment"><value>تقييم جديد</value></data>
+  <data name="EditAssessment"><value>تعديل التقييم</value></data>
+  <data name="ViewAssessment"><value>عرض التقييم</value></data>
+  <data name="NoAssessments"><value>لا توجد تقييمات تطابق الفلتر.</value></data>
+  <data name="ConfirmDeleteAssessment"><value>هل تريد حذف تقييم {0} نهائيًا؟</value></data>
+  <data name="DeleteAssessmentNote"><value>تبقى بيانات الملف الشخصي كما هي، يُحذف الاستبيان فقط.</value></data>
+  <data name="AssessmentSaved"><value>تم حفظ التقييم</value></data>
+  <data name="AssessmentCreated"><value>تم إنشاء التقييم</value></data>
+  <data name="AssessmentDeleted"><value>تم حذف التقييم</value></data>
+  <data name="View"><value>عرض</value></data>
+  <data name="Close"><value>إغلاق</value></data>
+  <data name="SkipForNow"><value>تخطٍّ الآن</value></data>
+  <data name="FinishAssessment"><value>إنهاء</value></data>
+  <data name="TraineeUserId"><value>معرّف المتدرب</value></data>
+  <data name="TraineeIdRequired"><value>معرّف المتدرب مطلوب.</value></data>
+
+  <!-- Stepper labels -->
+  <data name="AssessStepBody"><value>الجسم</value></data>
+  <data name="AssessStepBodySub"><value>العمر، الطول، الوزن</value></data>
+  <data name="AssessStepGoal"><value>الهدف</value></data>
+  <data name="AssessStepGoalSub"><value>ما تطمح إليه</value></data>
+  <data name="AssessStepTraining"><value>التدريب</value></data>
+  <data name="AssessStepTrainingSub"><value>الأيام، المكان، المعدات</value></data>
+  <data name="AssessStepHealth"><value>الصحة</value></data>
+  <data name="AssessStepHealthSub"><value>الإصابات، التغذية، النوم</value></data>
+
+  <!-- Field labels -->
+  <data name="CurrentWeightKg"><value>الوزن الحالي (كجم)</value></data>
+  <data name="TargetWeightKg"><value>الوزن المستهدف (كجم)</value></data>
+  <data name="WorkoutDaysPerWeek"><value>أيام التمرين / أسبوع</value></data>
+  <data name="WorkoutPlace"><value>مكان التمرين</value></data>
+  <data name="HasEquipment"><value>لديّ معدات</value></data>
+  <data name="EquipmentDetailsPh"><value>مثال: دمبل، أحزمة مقاومة…</value></data>
+  <data name="HasInjuries"><value>لديّ إصابة / قيد</value></data>
+  <data name="InjuryDetailsPh"><value>اذكر الإصابة أو القيد</value></data>
+  <data name="DietType"><value>نوع النظام الغذائي</value></data>
+  <data name="DietTypePh"><value>بروتين عالي / نباتي / كيتو…</value></data>
+  <data name="SleepHours"><value>ساعات النوم / ليلة</value></data>
+  <data name="ActivityLevel"><value>مستوى النشاط</value></data>
+  <data name="FitnessGoal"><value>هدف اللياقة</value></data>
+  <data name="AssessmentNotes"><value>أي شيء آخر؟</value></data>
+  <data name="AssessmentNotesPh"><value>ما الذي يجب أن يعرفه مدربك…</value></data>
+
+  <!-- Stat labels on the management cards -->
+  <data name="GoalShort"><value>الهدف</value></data>
+  <data name="DaysWk"><value>أيام/أسبوع</value></data>
+  <data name="PlaceShort"><value>المكان</value></data>
+
+  <!-- Choice options -->
+  <data name="GoalBuildMuscle"><value>بناء عضلات</value></data>
+  <data name="GoalLoseFat"><value>إنقاص دهون</value></data>
+  <data name="GoalMaintain"><value>محافظة</value></data>
+  <data name="GoalStrength"><value>قوة</value></data>
+  <data name="GoalEndurance"><value>تحمّل</value></data>
+  <data name="GoalMobility"><value>مرونة</value></data>
+  <data name="ActivityLow"><value>منخفض</value></data>
+  <data name="ActivityMedium"><value>متوسط</value></data>
+  <data name="ActivityHigh"><value>عالٍ</value></data>
+  <data name="PlaceGym"><value>صالة</value></data>
+  <data name="PlaceHome"><value>المنزل</value></data>
+  <data name="PlaceOutdoor"><value>خارجي</value></data>
+
+  <!-- Validation -->
+  <data name="PickWorkoutPlace"><value>اختر مكان التمرين.</value></data>
+  <data name="PickActivity"><value>اختر مستوى النشاط.</value></data>
+  <data name="DaysRangeError"><value>عدد الأيام يجب أن يكون بين 1 و 7.</value></data>
+
+  <!-- AI plan generation -->
+  <data name="AiPlanTitle"><value>أنشئ خطتك الذكية</value></data>
+  <data name="AiPlanIntro"><value>سنُنشئ خطة تمارين وتغذية مخصّصة لك من بيانات التقييم. تستغرق العملية 10–20 ثانية.</value></data>
+  <data name="AiThinking"><value>الذكاء الاصطناعي يبني خطتك…</value></data>
+  <data name="GenerateMyPlan"><value>أنشئ خطتي</value></data>
+  <data name="AiPlanReady"><value>خطتك جاهزة</value></data>
+  <data name="AiPlanGoodToGo"><value>تم حفظ خطّتي التمارين والتغذية. يمكنك مراجعتهما من صفحتَي التمارين والتغذية.</value></data>
+  <data name="GoToDashboard"><value>إلى لوحة التحكم</value></data>
+  <data name="Budget"><value>الميزانية</value></data>
+  <data name="BudgetLow"><value>منخفضة</value></data>
+  <data name="BudgetMedium"><value>متوسطة</value></data>
+  <data name="BudgetHigh"><value>مرتفعة</value></data>
+  <data name="FoodType"><value>تفضيلات الطعام</value></data>
+  <data name="FoodTypePh"><value>مثال: متوسطي، حلال، بدون لحم خنزير</value></data>
+  <data name="DailyCalories"><value>السعرات اليومية</value></data>
+  <data name="BmrShort"><value>BMR</value></data>
+  <data name="ExercisesLower"><value>تمرين</value></data>
+
+  <!-- Email verification -->
+  <data name="VerifyingEmail"><value>جارٍ التحقق من بريدك…</value></data>
+  <data name="OneMoment"><value>لحظة من فضلك.</value></data>
+  <data name="EmailVerifiedTitle"><value>تم التحقق من البريد</value></data>
+  <data name="EmailVerifiedBody"><value>شكرًا لك — جاهز للانطلاق.</value></data>
+  <data name="EmailVerifyFailedTitle"><value>لم نتمكن من التحقق من هذا الرابط</value></data>
+  <data name="EmailVerifyFailedBody"><value>قد يكون الرابط منتهي الصلاحية أو مستخدمًا بالفعل. اطلب رابطًا جديدًا من ملفك الشخصي بعد تسجيل الدخول.</value></data>
+  <data name="EmailVerifyMissingToken"><value>هذا الرابط لا يحتوي على رمز التحقق.</value></data>
+
+  <!-- Meal plans / diet -->
+  <data name="MealPlansNav"><value>خطط الوجبات</value></data>
+  <data name="MealPlansTitle"><value>خطط الوجبات</value></data>
+  <data name="MealPlansSub"><value>تصفّح وفعّل وراجع خطط التغذية.</value></data>
+  <data name="MealPlanSearchHint"><value>ابحث بالاسم أو الهدف…</value></data>
+  <data name="NoActivePlan"><value>لا توجد خطة فعّالة</value></data>
+  <data name="NoActivePlanTitle"><value>لا توجد خطة وجبات نشطة</value></data>
+  <data name="NoActivePlanHint"><value>أنشئ واحدة من تقييمك — لا تستغرق سوى ثوانٍ.</value></data>
+  <data name="NoMealPlans"><value>لا توجد خطط تطابق الفلتر.</value></data>
+  <data name="MealsLabel"><value>الوجبات</value></data>
+  <data name="MakeActive"><value>تفعيل</value></data>
+  <data name="PlanActivated"><value>تم تفعيل الخطة</value></data>
+  <data name="PlanDeleted"><value>تم حذف الخطة</value></data>
+  <data name="ConfirmDeleteMealPlan"><value>هل تريد حذف الخطة "{0}" للمتدرب {1} نهائيًا؟</value></data>
+  <data name="DeleteMealPlanNote"><value>ستُحذف كل الوجبات والمكونات. أمّا سجلّات التتبّع اليومي فتبقى محفوظة.</value></data>
+  <data name="LogTodayIntake"><value>سجّل ما تناولته اليوم</value></data>
+  <data name="ShowHistory"><value>عرض السجل</value></data>
+  <data name="HideHistory"><value>إخفاء السجل</value></data>
+  <data name="TrackingHistory"><value>سجل التتبّع (آخر 14 يومًا)</value></data>
+  <data name="TrackingSaved"><value>تم حفظ سجل اليوم</value></data>
+  <data name="Date"><value>التاريخ</value></data>
+  <data name="Water"><value>الماء</value></data>
+  <data name="IngredientsCount"><value>عرض المكوّنات ({0})</value></data>
+
+  <!-- SuperAdmin Smart Reports -->
+  <data name="SmartReports"><value>التقارير الذكية</value></data>
+  <data name="ReportsTitle"><value>لوحة الإدارة التنفيذية</value></data>
+  <data name="ReportsSub"><value>مؤشرات أداء على مستوى الشبكة، حالة النظام، الاتجاهات، والتجزئة — مباشرة من بيانات التشغيل.</value></data>
+  <data name="Range"><value>المدة</value></data>
+  <data name="AllGyms"><value>جميع الجيمات</value></data>
+  <data name="Refresh"><value>تحديث</value></data>
+  <data name="Print"><value>طباعة / تصدير</value></data>
+  <data name="LastUpdated"><value>آخر تحديث</value></data>
+  <data name="VsPrevPeriod"><value>مقارنة بالفترة السابقة</value></data>
+  <data name="NoPrevData"><value>لا توجد بيانات للمقارنة</value></data>
+  <data name="HealthMonitors"><value>مؤشرات الحالة</value></data>
+  <data name="HealthMonitorsSub"><value>ثماني بطاقات مؤشرات. الحالات الحمراء والبرتقالية تتطلب اهتماماً هذا الأسبوع.</value></data>
+  <data name="ExpiringSoon"><value>تنتهي خلال 30 يوماً</value></data>
+  <data name="AtRisk"><value>معرّضة للخطر</value></data>
+  <data name="ChurnRiskGyms"><value>جيمات معرّضة للفقدان</value></data>
+  <data name="DroppedTenPctMom"><value>انخفاض اشتراكات نشطة &gt; 10٪ شهرياً</value></data>
+  <data name="ContactBacklog"><value>رسائل دعم متراكمة</value></data>
+  <data name="OldestNDays"><value>الأقدم: {0} يوماً</value></data>
+  <data name="LockedAccounts"><value>حسابات مقفلة</value></data>
+  <data name="CurrentlyLockedNow"><value>مقفلة حالياً</value></data>
+  <data name="StaleExpiredSubs"><value>اشتراكات منتهية معلّقة</value></data>
+  <data name="StaleExpiredHint"><value>مؤشر تأخر مهمة الخلفية</value></data>
+  <data name="UnverifiedEmails"><value>بريد غير مفعّل</value></data>
+  <data name="OlderThan7Days"><value>أقدم من 7 أيام</value></data>
+  <data name="PendingUsers"><value>مستخدمون معلّقون</value></data>
+  <data name="AwaitingApproval"><value>بانتظار الموافقة</value></data>
+  <data name="PendingSubscriptions"><value>اشتراكات معلّقة</value></data>
+  <data name="AwaitingConfirmation"><value>بانتظار التأكيد</value></data>
+  <data name="ExpiringSoonTitle"><value>أهم الاشتراكات التي تنتهي قريباً</value></data>
+  <data name="Trainee"><value>المتدرب</value></data>
+  <data name="EndDate"><value>تاريخ الانتهاء</value></data>
+  <data name="Price"><value>السعر</value></data>
+  <data name="Trends"><value>الاتجاهات</value></data>
+  <data name="TrendsSub"><value>سلاسل زمنية للنافذة المحددة. كل القيم تحترم فلتر الجيم.</value></data>
+  <data name="RevenueTrend"><value>الإيراد</value></data>
+  <data name="UserGrowthByRole"><value>نمو المستخدمين حسب الدور</value></data>
+  <data name="WorkoutSessionsTrend"><value>جلسات التمارين</value></data>
+  <data name="MealPlanAdoption"><value>اعتماد خطط التغذية</value></data>
+  <data name="AttendanceTrend"><value>حضور الجيم</value></data>
+  <data name="AssessmentsTrend"><value>التقييمات المُرسلة</value></data>
+  <data name="VolumeLifted"><value>إجمالي الوزن المرفوع</value></data>
+  <data name="Revenue"><value>الإيراد</value></data>
+  <data name="Trainees"><value>المتدربون</value></data>
+  <data name="Admins"><value>المسؤولون</value></data>
+  <data name="AiGenerated"><value>بواسطة الذكاء الاصطناعي</value></data>
+  <data name="CoachAuthored"><value>بواسطة المدرب</value></data>
+  <data name="Sessions"><value>جلسات</value></data>
+  <data name="CheckIns"><value>تسجيلات الدخول</value></data>
+  <data name="KgLifted"><value>كجم مرفوع</value></data>
+  <data name="Leaderboards"><value>قوائم الصدارة</value></data>
+  <data name="LeaderboardsSub"><value>أعلى الأداءات والإشارات التشغيلية الأخيرة.</value></data>
+  <data name="HealthScore"><value>درجة الصحة</value></data>
+  <data name="TopMrr"><value>الأعلى إيراداً</value></data>
+  <data name="TopUsers"><value>الأعلى مستخدمين</value></data>
+  <data name="TopExercises"><value>الأكثر استخداماً</value></data>
+  <data name="TopCoaches"><value>الأعلى مدربين</value></data>
+  <data name="RecentSignups"><value>تسجيلات حديثة</value></data>
+  <data name="MrrShort"><value>الإيراد</value></data>
+  <data name="Subs"><value>اشتراكات</value></data>
+  <data name="Growth"><value>النمو</value></data>
+  <data name="Trend30d"><value>اتجاه 30 يوم</value></data>
+  <data name="Retention"><value>الاحتفاظ</value></data>
+  <data name="Exercise"><value>التمرين</value></data>
+  <data name="Muscle"><value>العضلة</value></data>
+  <data name="UsedIn"><value>مستخدم في</value></data>
+  <data name="LoggedSets"><value>مجموعات مسجّلة</value></data>
+  <data name="Coach"><value>المدرب</value></data>
+  <data name="ActiveClients"><value>عملاء نشطون</value></data>
+  <data name="SignedUp"><value>تاريخ التسجيل</value></data>
+  <data name="Status"><value>الحالة</value></data>
+  <data name="EmailVerified"><value>مفعّل</value></data>
+  <data name="EmailPending"><value>معلّق</value></data>
+  <data name="RecentAdmins"><value>تسجيلات مسؤولين حديثة</value></data>
+  <data name="RecentAssessments"><value>تقييمات حديثة</value></data>
+  <data name="Goal"><value>الهدف</value></data>
+  <data name="Place"><value>المكان</value></data>
+  <data name="When"><value>الوقت</value></data>
+  <data name="Segmentation"><value>التجزئة</value></data>
+  <data name="SegmentationSub"><value>كيف تتوزع قاعدتك حسب الدور والحالة والهدف.</value></data>
+  <data name="UserRoles"><value>أدوار المستخدمين</value></data>
+  <data name="SubStatus"><value>حالة الاشتراك</value></data>
+  <data name="PaymentMethods"><value>طرق الدفع</value></data>
+  <data name="TraineeGoals"><value>أهداف المتدربين</value></data>
+  <data name="ExperienceLevels"><value>مستويات الخبرة</value></data>
+  <data name="ActivityLevels"><value>مستويات النشاط</value></data>
+  <data name="EngagementHeatmap"><value>خريطة حرارية للتفاعل</value></data>
+  <data name="HeatmapSub"><value>أوقات الذروة للتدريب وتسجيل الحضور حسب اليوم × الساعة.</value></data>
+  <data name="WorkoutsByHour"><value>التمارين المسجّلة حسب الساعة</value></data>
+  <data name="AttendanceByHour"><value>الحضور حسب الساعة</value></data>
+  <data name="SecurityAi"><value>الأمان والذكاء الاصطناعي</value></data>
+  <data name="SecurityAiSub"><value>إشارات تسجيل الدخول واستخدام الذكاء الاصطناعي.</value></data>
+  <data name="FailedLogins24h"><value>محاولات دخول فاشلة خلال 24 ساعة</value></data>
+  <data name="LockedNow"><value>حسابات مقفلة الآن</value></data>
+  <data name="AiPlans"><value>خطط بالذكاء الاصطناعي</value></data>
+  <data name="CoachPlans"><value>خطط بواسطة مدرب</value></data>
+  <data name="RecentAuditEvents"><value>أحداث تدقيق حديثة</value></data>
+  <data name="NoEvents"><value>لا توجد أحداث حديثة.</value></data>
+  <data name="NoData"><value>لا توجد بيانات في هذه النافذة.</value></data>
+  <data name="Less"><value>أقل</value></data>
+  <data name="More"><value>أكثر</value></data>
+  <data name="DowSun"><value>أحد</value></data>
+  <data name="DowMon"><value>إثن</value></data>
+  <data name="DowTue"><value>ثلا</value></data>
+  <data name="DowWed"><value>أرب</value></data>
+  <data name="DowThu"><value>خمي</value></data>
+  <data name="DowFri"><value>جمع</value></data>
+  <data name="DowSat"><value>سبت</value></data>
+
+  <data name="Language"><value>اللغة</value></data>
+  <data name="English"><value>English</value></data>
+  <data name="Arabic"><value>العربية</value></data>
+</root>

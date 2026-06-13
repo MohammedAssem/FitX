@@ -1,0 +1,13 @@
+@page "/coach/diet"
+@attribute [Authorize(Roles = "Coach,Admin,SuperAdmin")]
+
+<div class="page">
+    <header class="page-head"><h1 class="page-title">Diet Plans</h1></header>
+    <p class="muted">Build per-player nutrition with macro targets and scheduled meals.</p>
+
+    <div class="empty-state glass-card">
+        <Icon Name="restaurant" />
+        <p>Coming soon: drag-and-drop meal builder + macro auto-balance.</p>
+        <button class="btn btn-primary">+ New Plan</button>
+    </div>
+</div>

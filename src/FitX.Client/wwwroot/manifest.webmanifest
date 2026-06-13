@@ -1,0 +1,45 @@
+{
+  "name": "FitX — Performance Protocol",
+  "short_name": "FitX",
+  "description": "AI-powered gym & nutrition coaching for trainees, coaches, and gym owners.",
+  "id": "/?source=pwa",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#150909",
+  "theme_color": "#bb152c",
+  "lang": "en",
+  "dir": "auto",
+  "categories": ["health", "fitness", "lifestyle"],
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "_content/FitX.Client.Shared/icons/icon-192.svg", "sizes": "192x192", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "_content/FitX.Client.Shared/icons/icon-512.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "_content/FitX.Client.Shared/icons/icon-maskable.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Today's workout",
+      "short_name": "Workout",
+      "description": "Jump straight to today's prescribed workout",
+      "url": "/trainee/workout",
+      "icons": [{ "src": "_content/FitX.Client.Shared/icons/icon-192.svg", "sizes": "192x192" }]
+    },
+    {
+      "name": "Diet plan",
+      "short_name": "Diet",
+      "description": "View your active meal plan and log today's intake",
+      "url": "/trainee/diet",
+      "icons": [{ "src": "_content/FitX.Client.Shared/icons/icon-192.svg", "sizes": "192x192" }]
+    },
+    {
+      "name": "Progress",
+      "short_name": "Progress",
+      "description": "Body measurements and weight trend",
+      "url": "/trainee/progress",
+      "icons": [{ "src": "_content/FitX.Client.Shared/icons/icon-192.svg", "sizes": "192x192" }]
+    }
+  ]
+}

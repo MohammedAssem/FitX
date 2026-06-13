@@ -1,0 +1,252 @@
+@page "/coach/meal-plans"
+@page "/admin/meal-plans"
+@page "/superadmin/meal-plans"
+@attribute [Authorize(Roles = "Coach,Admin,SuperAdmin")]
+@inject MealPlanClient PlansApi
+@inject ToastService Toasts
+@inject IStringLocalizer<SharedResources> L
+
+<div class="page">
+    <header class="page-head">
+        <div>
+            <h1 class="page-title">@L["MealPlansTitle"]</h1>
+            <p class="muted">@L["MealPlansSub"]</p>
+        </div>
+    </header>
+
+    <div class="search-row glass-card">
+        <Icon Name="search" />
+        <input type="text" placeholder="@L["MealPlanSearchHint"]"
+               @bind="_search" @bind:event="oninput" @onkeyup="OnSearchKeyUp" />
+        @if (!string.IsNullOrEmpty(_search))
+        {
+            <button class="icon-btn" @onclick="ClearSearch"><Icon Name="close" /></button>
+        }
+    </div>
+
+    @if (_loading)
+    {
+        <div class="mp-grid">
+            <SkeletonCard Count="6" />
+        </div>
+    }
+    else if (_items is { Count: > 0 })
+    {
+        <div class="mp-grid">
+            @foreach (var p in _items)
+            {
+                <article class="mp-card glass-card @(p.IsActive ? "active" : "")">
+                    <header class="mp-head">
+                        <div class="mp-avatar"><Icon Name="restaurant" /></div>
+                        <div class="mp-title">
+                            <h3>@p.PlanName</h3>
+                            <p class="muted small">@p.UserFullName @(string.IsNullOrEmpty(p.GymName) ? "" : "· " + p.GymName)</p>
+                        </div>
+                        @if (p.IsActive)
+                        {
+                            <span class="status-pill primary">@L["Active"]</span>
+                        }
+                        @if (p.IsAiGenerated)
+                        {
+                            <span class="status-pill warn"><Icon Name="auto_awesome" Class="inline-ic" /> AI</span>
+                        }
+                    </header>
+                    <div class="mp-stats">
+                        <div class="stat"><span class="label">@L["GoalShort"]</span><span class="value">@p.Goal</span></div>
+                        <div class="stat"><span class="label">@L["DailyCalories"]</span><span class="value">@p.DailyCalories</span></div>
+                        <div class="stat"><span class="label">@L["MealsLabel"]</span><span class="value">@p.MealCount</span></div>
+                    </div>
+                    <div class="mp-actions">
+                        <button class="btn btn-outline small" @onclick="() => OpenView(p)">
+                            <Icon Name="visibility" /> @L["View"]
+                        </button>
+                        @if (!p.IsActive)
+                        {
+                            <button class="btn btn-ghost small" @onclick="() => Activate(p)">
+                                <Icon Name="check_circle" /> @L["MakeActive"]
+                            </button>
+                        }
+                        <button class="btn btn-ghost small" @onclick="() => ConfirmDelete(p)">
+                            <Icon Name="delete" /> @L["Delete"]
+                        </button>
+                    </div>
+                </article>
+            }
+        </div>
+
+        <div class="pager">
+            <button class="btn btn-outline small" @onclick="PrevPage" disabled="@(_page <= 1)">‹ @L["Prev"]</button>
+            <span class="muted small">@L["Page"] @_page / @_totalPages · @_totalCount</span>
+            <button class="btn btn-outline small" @onclick="NextPage" disabled="@(_page >= _totalPages)">@L["Next"] ›</button>
+        </div>
+    }
+    else
+    {
+        <p class="muted">@L["NoMealPlans"]</p>
+    }
+</div>
+
+<Modal IsOpen="_viewOpen" Title="@(_detail?.PlanName ?? L["MealPlansTitle"])" IsOpenChanged="(v) => _viewOpen = v">
+    <ChildContent>
+        @if (_detailLoading)
+        {
+            <div class="mp-detail">
+                <div class="mp-detail-stats">
+                    @for (var i = 0; i < 4; i++)
+                    {
+                        <SkeletonBlock Width="100px" Height="56px" Rounded="md" />
+                    }
+                </div>
+                <SkeletonText Lines="2" />
+                <SkeletonBlock Width="100%" Height="64px" Rounded="md" />
+                <SkeletonBlock Width="100%" Height="64px" Rounded="md" />
+            </div>
+        }
+        else if (_detail != null)
+        {
+            <div class="mp-detail">
+                <div class="mp-detail-stats">
+                    <div class="stat"><span class="label">@L["GoalShort"]</span><span class="value">@_detail.Goal</span></div>
+                    <div class="stat"><span class="label">@L["DailyCalories"]</span><span class="value">@_detail.DailyCalories <small>@L["Kcal"]</small></span></div>
+                    @if (_detail.ProteinGrams.HasValue) { <div class="stat"><span class="label">P</span><span class="value">@_detail.ProteinGrams g</span></div> }
+                    @if (_detail.CarbsGrams.HasValue)   { <div class="stat"><span class="label">C</span><span class="value">@_detail.CarbsGrams g</span></div> }
+                    @if (_detail.FatGrams.HasValue)     { <div class="stat"><span class="label">F</span><span class="value">@_detail.FatGrams g</span></div> }
+                    @if (_detail.WaterLiters.HasValue)  { <div class="stat"><span class="label">H₂O</span><span class="value">@_detail.WaterLiters L</span></div> }
+                </div>
+
+                @if (!string.IsNullOrEmpty(_detail.Notes))
+                {
+                    <p class="muted small">@_detail.Notes</p>
+                }
+
+                @foreach (var m in _detail.Meals.OrderBy(x => x.SortOrder))
+                {
+                    <div class="mp-meal">
+                        <div class="mp-meal-head">
+                            <strong>@m.MealType · @m.MealName</strong>
+                            <span class="muted small">@m.Calories @L["Kcal"]@(m.MealTime.HasValue ? " · " + m.MealTime.Value.ToString("HH:mm") : "")</span>
+                        </div>
+                        @if (!string.IsNullOrEmpty(m.Description))
+                        {
+                            <p class="muted small">@m.Description</p>
+                        }
+                        @if (m.Items is { Count: > 0 })
+                        {
+                            <ul class="mp-items">
+                                @foreach (var it in m.Items)
+                                {
+                                    <li>
+                                        <span>@it.FoodName</span>
+                                        <span class="muted small">@it.Quantity @it.Unit @(it.Calories.HasValue ? " · " + it.Calories + " " + L["Kcal"] : "")</span>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </ChildContent>
+    <Footer>
+        <button class="btn btn-outline" @onclick="() => _viewOpen = false">@L["Close"]</button>
+    </Footer>
+</Modal>
+
+<Modal IsOpen="_deleteOpen" Title="@L["Delete"]" IsOpenChanged="(v) => _deleteOpen = v">
+    <ChildContent>
+        @if (_pendingDelete != null)
+        {
+            <p>@string.Format(L["ConfirmDeleteMealPlan"], _pendingDelete.PlanName, _pendingDelete.UserFullName)</p>
+            <p class="muted small">@L["DeleteMealPlanNote"]</p>
+        }
+    </ChildContent>
+    <Footer>
+        <button class="btn btn-outline" @onclick="() => _deleteOpen = false">@L["Cancel"]</button>
+        <button class="btn btn-primary" @onclick="ExecuteDelete" disabled="@_deleting">
+            <Icon Name="delete" />
+            @(_deleting ? L["Loading"] : L["Delete"])
+        </button>
+    </Footer>
+</Modal>
+
+@code {
+    private bool _loading = true;
+    private List<MealPlanListItemModel>? _items;
+    private int _page = 1, _totalCount, _totalPages = 1;
+    private const int PageSize = 20;
+    private string _search = "";
+    private CancellationTokenSource? _searchCts;
+
+    private bool _viewOpen, _detailLoading;
+    private MealPlanModel? _detail;
+
+    private bool _deleteOpen, _deleting;
+    private MealPlanListItemModel? _pendingDelete;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            var page = await PlansApi.GetAllAsync(_page, PageSize,
+                string.IsNullOrWhiteSpace(_search) ? null : _search);
+            _items = page?.Items ?? new();
+            _totalCount = page?.TotalCount ?? 0;
+            _totalPages = Math.Max(1, page?.TotalPages ?? 1);
+        }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+        _loading = false;
+    }
+
+    private async Task OnSearchKeyUp(KeyboardEventArgs e)
+    {
+        _searchCts?.Cancel();
+        _searchCts = new CancellationTokenSource();
+        var ct = _searchCts.Token;
+        try { await Task.Delay(300, ct); if (!ct.IsCancellationRequested) { _page = 1; await LoadAsync(); } }
+        catch (TaskCanceledException) { }
+    }
+
+    private async Task ClearSearch() { _search = ""; _page = 1; await LoadAsync(); }
+    private async Task PrevPage() { if (_page > 1) { _page--; await LoadAsync(); } }
+    private async Task NextPage() { if (_page < _totalPages) { _page++; await LoadAsync(); } }
+
+    private async Task OpenView(MealPlanListItemModel p)
+    {
+        _viewOpen = true; _detailLoading = true; _detail = null;
+        try { _detail = await PlansApi.GetByIdAsync(p.Id); }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+        _detailLoading = false;
+    }
+
+    private async Task Activate(MealPlanListItemModel p)
+    {
+        try
+        {
+            await PlansApi.SetActiveAsync(p.Id);
+            Toasts.Success(L["PlanActivated"]);
+            await LoadAsync();
+        }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+    }
+
+    private void ConfirmDelete(MealPlanListItemModel p) { _pendingDelete = p; _deleteOpen = true; }
+
+    private async Task ExecuteDelete()
+    {
+        if (_pendingDelete == null) return;
+        _deleting = true;
+        try
+        {
+            await PlansApi.DeleteAsync(_pendingDelete.Id);
+            Toasts.Success(L["PlanDeleted"]);
+            _deleteOpen = false;
+            _pendingDelete = null;
+            await LoadAsync();
+        }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+        _deleting = false;
+    }
+}

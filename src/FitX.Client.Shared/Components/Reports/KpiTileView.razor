@@ -1,0 +1,45 @@
+@namespace FitX.Client.Components
+@*
+    A single KPI hero tile: label, big value, Δ% vs previous period,
+    and an inline sparkline of the values over the filter window.
+*@
+
+<article class="kpi-tile glass-card">
+    <div class="kpi-head">
+        <span class="kpi-icon"><Icon Name="@Icon" /></span>
+        <p class="label-caps">@Tile.Label</p>
+    </div>
+    <h2 class="kpi-value">@FormatValue(Tile)</h2>
+    <div class="kpi-foot">
+        @if (Tile.DeltaPct is { } d)
+        {
+            <span class="delta @(d >= 0 ? "up" : "down")">
+                <Icon Name="@(d >= 0 ? "trending_up" : "trending_down")" />
+                @($"{(d >= 0 ? "+" : "")}{d:0.#}%")
+            </span>
+            <span class="muted small">@L["VsPrevPeriod"]</span>
+        }
+        else
+        {
+            <span class="muted small">@L["NoPrevData"]</span>
+        }
+    </div>
+    <Sparkline Points="Tile.Spark" Stroke="var(--primary)" W="180" H="40" />
+</article>
+
+@code {
+    [Parameter, EditorRequired] public KpiTileModel Tile { get; set; } = new();
+    [Parameter] public string Icon { get; set; } = "insights";
+    [Parameter, EditorRequired] public IStringLocalizer<SharedResources> L { get; set; } = default!;
+
+    private static string FormatValue(KpiTileModel t) => t.Format switch
+    {
+        "money"   => t.Value >= 1_000_000 ? $"${t.Value / 1_000_000:0.##}M"
+                  : t.Value >= 1_000     ? $"${t.Value / 1_000:0.#}k"
+                  : $"${t.Value:0}",
+        "percent" => $"{t.Value:0.#}%",
+        _         => t.Value >= 1_000_000 ? $"{t.Value / 1_000_000:0.##}M"
+                  : t.Value >= 1_000     ? $"{t.Value / 1_000:0.#}k"
+                  : $"{t.Value:0}"
+    };
+}

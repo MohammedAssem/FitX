@@ -1,0 +1,176 @@
+@*
+    Single source of truth for icon rendering across FitX.
+
+    Behavior:
+      - When `Name` has an entry in <see cref="FaMap"/> we render
+            <i class="icon fa-solid fa-{value}"></i>
+        and Font Awesome paints the glyph.
+      - When the name has no mapping we render
+            <span class="icon material-symbols-outlined">name</span>
+        so legacy / future Material names still appear.
+
+    Both shapes carry the `icon` class so layout CSS attached to it
+    (sizing inside buttons, sidebar, modals, etc.) applies uniformly.
+
+    Migrating an icon to FA later is a one-line change to <see cref="FaMap"/>
+    — no page edits needed.
+*@
+@if (_fa is not null)
+{
+    <i class="@RootClass" style="@Style" aria-hidden="true" @attributes="ExtraAttributes"></i>
+}
+else
+{
+    <span class="@RootClass" style="@Style" aria-hidden="true" @attributes="ExtraAttributes">@Name</span>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public string? Style { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? ExtraAttributes { get; set; }
+
+    private string? _fa => FaMap.TryGetValue(Name, out var v) ? v : null;
+
+    private string RootClass
+    {
+        get
+        {
+            var extra = string.IsNullOrEmpty(Class) ? "" : " " + Class;
+            return _fa is not null
+                ? $"icon fa-solid fa-{_fa}{extra}"
+                : $"icon material-symbols-outlined{extra}";
+        }
+    }
+
+    /// <summary>
+    /// Material-Symbols name → Font Awesome 6 Free icon slug. Covers every
+    /// icon used in the codebase at the moment of the migration. Add new
+    /// entries as you adopt new names; if a key is missing the component
+    /// transparently falls back to Material so nothing visually breaks.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string> FaMap = new Dictionary<string, string>
+    {
+        ["add"]                     = "plus",
+        ["analytics"]               = "chart-line",
+        ["arrow_back"]              = "arrow-left",
+        ["arrow_forward"]           = "arrow-right",
+        ["assignment"]              = "clipboard-list",
+        ["auto_awesome"]            = "wand-magic-sparkles",
+        ["balance"]                 = "scale-balanced",
+        ["bakery_dining"]           = "bread-slice",
+        ["bedtime"]                 = "moon",
+        ["block"]                   = "ban",
+        ["build"]                   = "wrench",
+        ["cake"]                    = "cake-candles",
+        ["call"]                    = "phone",
+        ["campaign"]                = "bullhorn",
+        ["card_membership"]         = "id-card",
+        ["category"]                = "shapes",
+        ["chat"]                    = "comments",
+        ["check"]                   = "check",
+        ["check_circle"]            = "circle-check",
+        ["chevron_right"]           = "chevron-right",
+        ["circle"]                  = "circle",
+        ["close"]                   = "xmark",
+        ["cookie"]                  = "cookie",
+        ["date_range"]              = "calendar-days",
+        ["delete"]                  = "trash",
+        ["description"]             = "file-lines",
+        ["dinner_dining"]           = "utensils",
+        ["directions_run"]          = "person-running",
+        ["directions_walk"]         = "person-walking",
+        ["done_all"]                = "check-double",
+        ["drafts"]                  = "envelope-open",
+        ["dashboard"]               = "gauge",
+        ["edit"]                    = "pen-to-square",
+        ["emoji_events"]            = "trophy",
+        ["event"]                   = "calendar",
+        ["event_available"]         = "calendar-check",
+        ["event_note"]              = "calendar-day",
+        ["exercise"]                = "person-running",
+        ["expand_more"]             = "chevron-down",
+        ["female"]                  = "venus",
+        ["filter_alt"]              = "filter",
+        ["fitness_center"]          = "dumbbell",
+        ["flag"]                    = "flag",
+        ["folder_special"]          = "folder-tree",
+        ["format_list_numbered"]    = "list-ol",
+        ["forum"]                   = "comments",
+        ["group"]                   = "users",
+        ["height"]                  = "ruler-vertical",
+        ["history"]                 = "clock-rotate-left",
+        ["home"]                    = "house",
+        ["image"]                   = "image",
+        ["info"]                    = "circle-info",
+        ["insights"]                = "chart-line",
+        ["install_desktop"]         = "download",
+        ["language"]                = "language",
+        ["layers"]                  = "layer-group",
+        ["linear_scale"]            = "sliders",
+        ["local_fire_department"]   = "fire",
+        ["location_on"]             = "location-dot",
+        ["lock"]                    = "lock",
+        ["logout"]                  = "right-from-bracket",
+        ["looks_one"]               = "1",
+        ["looks_two"]               = "2",
+        ["looks_3"]                 = "3",
+        ["lunch_dining"]            = "burger",
+        ["mail"]                    = "envelope",
+        ["male"]                    = "mars",
+        ["manage_accounts"]         = "user-gear",
+        ["mark_email_read"]         = "envelope-open",
+        ["medical_services"]        = "kit-medical",
+        ["menu"]                    = "bars",
+        ["monitor_weight"]          = "weight-scale",
+        ["notes"]                   = "note-sticky",
+        ["notifications"]           = "bell",
+        ["notifications_off"]       = "bell-slash",
+        ["open_in_new"]             = "arrow-up-right-from-square",
+        ["park"]                    = "tree",
+        ["payments"]                = "credit-card",
+        ["person"]                  = "user",
+        ["person_add"]              = "user-plus",
+        ["photo_camera"]            = "camera",
+        ["play_arrow"]              = "play",
+        ["play_circle"]             = "circle-play",
+        ["post_add"]                = "square-plus",
+        ["progress_activity"]       = "circle-notch",
+        ["public"]                  = "globe",
+        ["refresh"]                 = "arrows-rotate",
+        ["repeat"]                  = "repeat",
+        ["repeat_one"]              = "rotate-right",
+        ["reply"]                   = "reply",
+        ["restaurant"]              = "utensils",
+        ["restaurant_menu"]         = "book-open",
+        ["scale"]                   = "weight-hanging",
+        ["schedule"]                = "clock",
+        ["search"]                  = "magnifying-glass",
+        ["send"]                    = "paper-plane",
+        ["share"]                   = "share-nodes",
+        ["show_chart"]              = "chart-line",
+        ["smart_display"]           = "tv",
+        ["sort"]                    = "sort",
+        ["sports"]                  = "futbol",
+        ["stairs"]                  = "stairs",
+        ["straighten"]              = "ruler",
+        ["support_agent"]           = "headset",
+        ["system_update"]           = "rotate",
+        ["target"]                  = "bullseye",
+        ["timer"]                   = "stopwatch",
+        ["today"]                   = "calendar-day",
+        ["transgender"]             = "transgender",
+        ["translate"]               = "language",
+        ["trending_down"]           = "arrow-trend-down",
+        ["trending_flat"]           = "arrow-right-long",
+        ["trending_up"]             = "arrow-trend-up",
+        ["undo"]                    = "rotate-left",
+        ["upload"]                  = "upload",
+        ["videocam_off"]            = "video-slash",
+        ["visibility"]              = "eye",
+        ["warning"]                 = "triangle-exclamation",
+        ["water_drop"]              = "droplet",
+        ["accessibility_new"]       = "universal-access",
+        ["airline_seat_recline_extra"] = "couch"
+    };
+}

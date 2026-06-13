@@ -1,0 +1,13 @@
+<div class="alert-row glass-card">
+    <span class="alert-bar"></span>
+    <div class="alert-meta">
+        <p class="alert-title">@Title</p>
+        <p class="muted small">@Sub</p>
+    </div>
+    <button class="btn btn-outline small">FOLLOW UP</button>
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string Sub { get; set; } = "";
+}

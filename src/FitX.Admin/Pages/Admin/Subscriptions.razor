@@ -1,0 +1,376 @@
+@page "/admin/subscriptions"
+@page "/superadmin/subscriptions"
+@page "/superadmin/plans"
+@attribute [Authorize(Roles = "Admin,SuperAdmin")]
+@inject SubscriptionsClient SubsApi
+@inject UsersClient UsersApi
+@inject AuthService AuthSvc
+@inject ToastService Toasts
+@inject IStringLocalizer<SharedResources> L
+
+<div class="page">
+    <header class="page-head">
+        <div>
+            <p class="label-caps muted">@(_isSuperAdmin ? "SUPER ADMIN" : "GYM ADMIN")</p>
+            <h1 class="page-title">@L["Subscriptions"]</h1>
+            @if (_currentUser != null && !_isSuperAdmin)
+            {
+                <p class="muted">@(_currentUser.GymName ?? $"Gym #{_currentUser.GymId}")</p>
+            }
+        </div>
+        <button class="btn btn-primary" @onclick="OpenCreate">
+            <Icon Name="add" /> NEW
+        </button>
+    </header>
+
+    <div class="filter-pills">
+        <button class="pill @(_status == null ? "active" : "")" @onclick='() => SetStatus(null)'>ALL</button>
+        <button class="pill @(_status == 1 ? "active" : "")" @onclick='() => SetStatus(1)'>ACTIVE</button>
+        <button class="pill @(_status == 0 ? "active" : "")" @onclick='() => SetStatus(0)'>PENDING</button>
+        <button class="pill @(_status == 2 ? "active" : "")" @onclick='() => SetStatus(2)'>EXPIRED</button>
+        <button class="pill @(_status == 3 ? "active" : "")" @onclick='() => SetStatus(3)'>CANCELLED</button>
+    </div>
+
+    <div class="search-row glass-card">
+        <Icon Name="search" />
+        <input type="text" placeholder="@L["Search"] trainee…" @bind="_search" @bind:event="oninput" @onkeyup="OnSearchKeyUp" />
+    </div>
+
+    @if (_loading)
+    {
+        <div class="glass-card" style="padding:var(--space-md);"><SkeletonRow Count="6" /></div>
+    }
+    else if (_items is { Count: > 0 })
+    {
+        <div class="sub-list">
+            @foreach (var s in _items)
+            {
+                <div class="sub-row glass-card status-@s.Status">
+                    <div class="sub-head">
+                        <div class="sub-avatar">@Initials(s.TraineeName)</div>
+                        <div class="sub-meta">
+                            <p class="sub-name">@(s.TraineeName ?? $"Trainee #{s.TraineeId}")</p>
+                            <p class="muted small">
+                                @s.StartDate.ToString("yyyy-MM-dd") → @s.EndDate.ToString("yyyy-MM-dd")
+                                @if (_isSuperAdmin && !string.IsNullOrEmpty(s.GymName))
+                                {
+                                    <span> · @s.GymName</span>
+                                }
+                            </p>
+                        </div>
+                        <div class="sub-price">
+                            <span class="value">@(s.Price?.ToString("0.##") ?? "—")</span>
+                            <span class="muted small">price</span>
+                        </div>
+                        <span class="status-pill @StatusPillClass(s.Status)">@s.StatusName</span>
+                    </div>
+                    <div class="user-actions">
+                        <button class="btn btn-outline small" @onclick="() => OpenEdit(s)">
+                            <Icon Name="edit" /> Edit
+                        </button>
+                        <button class="btn btn-ghost small" @onclick="() => ConfirmDelete(s)">
+                            <Icon Name="delete" /> Delete
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="pager">
+            <button class="btn btn-outline small" @onclick="PrevPage" disabled="@(_page <= 1)">‹ Prev</button>
+            <span class="muted small">Page @_page of @_totalPages · @_totalCount</span>
+            <button class="btn btn-outline small" @onclick="NextPage" disabled="@(_page >= _totalPages)">Next ›</button>
+        </div>
+    }
+    else
+    {
+        <p class="muted">No subscriptions match the current filter.</p>
+    }
+</div>
+
+<Modal IsOpen="_modalOpen" Title="@(_editingId.HasValue ? "Edit Subscription" : "New Subscription")" IsOpenChanged="(v) => _modalOpen = v">
+    <ChildContent>
+        <EditForm Model="_form" OnValidSubmit="Save" id="subForm">
+            <DataAnnotationsValidator />
+
+            <label class="field-label">TRAINEE</label>
+            <div class="field-input">
+                <Icon Name="person" />
+                <select @bind="_form.TraineeId">
+                    <option value="0">Select a trainee…</option>
+                    @if (_trainees != null)
+                    {
+                        @foreach (var t in _trainees)
+                        {
+                            <option value="@(t.TraineeId ?? 0)">@t.FullName (@(t.Email ?? t.PhoneNumber))</option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div class="grid-2">
+                <div>
+                    <label class="field-label">START DATE</label>
+                    <div class="field-input">
+                        <Icon Name="event" />
+                        <InputDate @bind-Value="_form.StartDate" />
+                    </div>
+                </div>
+                <div>
+                    <label class="field-label">END DATE</label>
+                    <div class="field-input">
+                        <Icon Name="event_available" />
+                        <InputDate @bind-Value="_form.EndDate" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div>
+                    <label class="field-label">PRICE</label>
+                    <div class="field-input">
+                        <Icon Name="payments" />
+                        <InputNumber @bind-Value="_form.Price" step="0.01" />
+                    </div>
+                </div>
+                <div>
+                    <label class="field-label">STATUS</label>
+                    <div class="field-input">
+                        <Icon Name="flag" />
+                        <select @bind="_form.Status">
+                            <option value="0">Pending</option>
+                            <option value="1">Active</option>
+                            <option value="2">Expired</option>
+                            <option value="3">Cancelled</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            @if (_formError != null)
+            {
+                <p class="auth-error">@_formError</p>
+            }
+        </EditForm>
+    </ChildContent>
+    <Footer>
+        <button class="btn btn-outline" @onclick="() => _modalOpen = false">Cancel</button>
+        <button class="btn btn-primary" type="submit" form="subForm" disabled="@_saving">
+            @(_saving ? "Saving…" : (_editingId.HasValue ? "Save Changes" : "Create"))
+        </button>
+    </Footer>
+</Modal>
+
+<Modal IsOpen="_deleteModalOpen" Title="Delete Subscription" IsOpenChanged="(v) => _deleteModalOpen = v">
+    <ChildContent>
+        @if (_pendingDelete != null)
+        {
+            <p>Permanently delete the subscription for <strong>@(_pendingDelete.TraineeName ?? "this trainee")</strong>?</p>
+            <p class="muted small">This action cannot be undone. If payments are recorded, set the status to Cancelled instead.</p>
+        }
+    </ChildContent>
+    <Footer>
+        <button class="btn btn-outline" @onclick="() => _deleteModalOpen = false">Cancel</button>
+        <button class="btn btn-primary" @onclick="ExecuteDelete" disabled="@_deleting">
+            <Icon Name="delete" />
+            @(_deleting ? "Deleting…" : "Delete")
+        </button>
+    </Footer>
+</Modal>
+
+@code {
+    private bool _loading = true;
+    private bool _modalOpen;
+    private bool _deleteModalOpen;
+    private bool _saving;
+    private bool _deleting;
+    private bool _isSuperAdmin;
+    private UserInfo? _currentUser;
+
+    private List<SubscriptionModel>? _items;
+    private List<ManagedUserModel>? _trainees;
+    private SubscriptionModel? _pendingDelete;
+    private long? _editingId;
+
+    private SubForm _form = new();
+    private string? _formError;
+
+    private int _page = 1;
+    private const int PageSize = 20;
+    private int _totalCount;
+    private int _totalPages = 1;
+    private int? _status;
+    private string _search = "";
+    private CancellationTokenSource? _searchCts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _currentUser = await AuthSvc.GetCurrentUserAsync();
+        _isSuperAdmin = _currentUser?.Role == "SuperAdmin";
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            var page = await SubsApi.GetAllAsync(
+                page: _page,
+                pageSize: PageSize,
+                search: string.IsNullOrWhiteSpace(_search) ? null : _search,
+                status: _status);
+
+            _items = page?.Items ?? new();
+            _totalCount = page?.TotalCount ?? 0;
+            _totalPages = Math.Max(1, page?.TotalPages ?? 1);
+        }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+        _loading = false;
+    }
+
+    private async Task LoadTraineesAsync()
+    {
+        if (_trainees != null) return;
+        try
+        {
+            var page = await UsersApi.GetAllAsync(pageSize: 200, role: "Trainee", isActive: true);
+            _trainees = (page?.Items ?? new()).Where(u => u.RoleValue == 4).ToList();
+        }
+        catch (Exception ex) { Toasts.Error("Could not load trainees: " + ex.Message); }
+    }
+
+    private void SetStatus(int? status)
+    {
+        _status = status;
+        _page = 1;
+        _ = LoadAsync();
+    }
+
+    private async Task OnSearchKeyUp(KeyboardEventArgs e)
+    {
+        _searchCts?.Cancel();
+        _searchCts = new CancellationTokenSource();
+        var ct = _searchCts.Token;
+        try
+        {
+            await Task.Delay(300, ct);
+            if (!ct.IsCancellationRequested) { _page = 1; await LoadAsync(); }
+        }
+        catch (TaskCanceledException) { }
+    }
+
+    private async Task PrevPage() { if (_page > 1) { _page--; await LoadAsync(); } }
+    private async Task NextPage() { if (_page < _totalPages) { _page++; await LoadAsync(); } }
+
+    private async Task OpenCreate()
+    {
+        await LoadTraineesAsync();
+        _editingId = null;
+        _form = new SubForm
+        {
+            StartDate = DateTime.Today,
+            EndDate = DateTime.Today.AddMonths(1),
+            Price = 0,
+            Status = 1
+        };
+        _formError = null;
+        _modalOpen = true;
+    }
+
+    private async Task OpenEdit(SubscriptionModel s)
+    {
+        await LoadTraineesAsync();
+        _editingId = s.Id;
+        _form = new SubForm
+        {
+            TraineeId = s.TraineeId,
+            StartDate = s.StartDate.ToDateTime(TimeOnly.MinValue),
+            EndDate = s.EndDate.ToDateTime(TimeOnly.MinValue),
+            Price = s.Price ?? 0,
+            Status = s.Status
+        };
+        _formError = null;
+        _modalOpen = true;
+    }
+
+    private async Task Save()
+    {
+        _formError = null;
+        if (_form.TraineeId <= 0) { _formError = "Please select a trainee."; return; }
+        if (_form.EndDate < _form.StartDate) { _formError = "End date must be on or after start date."; return; }
+        if (_form.Price < 0) { _formError = "Price cannot be negative."; return; }
+
+        _saving = true;
+        try
+        {
+            var dto = new
+            {
+                _form.TraineeId,
+                StartDate = DateOnly.FromDateTime(_form.StartDate),
+                EndDate = DateOnly.FromDateTime(_form.EndDate),
+                _form.Price,
+                _form.Status
+            };
+
+            if (_editingId.HasValue)
+            {
+                await SubsApi.UpdateAsync(_editingId.Value, dto);
+                Toasts.Success("Subscription updated");
+            }
+            else
+            {
+                await SubsApi.CreateAsync(dto);
+                Toasts.Success("Subscription created");
+            }
+            _modalOpen = false;
+            await LoadAsync();
+        }
+        catch (Exception ex) { _formError = ex.Message; }
+        _saving = false;
+    }
+
+    private void ConfirmDelete(SubscriptionModel s)
+    {
+        _pendingDelete = s;
+        _deleteModalOpen = true;
+    }
+
+    private async Task ExecuteDelete()
+    {
+        if (_pendingDelete == null) return;
+        _deleting = true;
+        try
+        {
+            await SubsApi.DeleteAsync(_pendingDelete.Id);
+            Toasts.Success("Subscription deleted");
+            _deleteModalOpen = false;
+            _pendingDelete = null;
+            await LoadAsync();
+        }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+        _deleting = false;
+    }
+
+    private static string StatusPillClass(int s) => s switch
+    {
+        1 => "active",
+        0 => "blue",
+        3 => "inactive",
+        2 => "primary",
+        _ => "inactive"
+    };
+
+    private static string Initials(string? name) =>
+        string.IsNullOrWhiteSpace(name) ? "?" :
+        string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => p[0])).ToUpper();
+
+    private class SubForm
+    {
+        public long TraineeId { get; set; }
+        public DateTime StartDate { get; set; } = DateTime.Today;
+        public DateTime EndDate { get; set; } = DateTime.Today.AddMonths(1);
+        public decimal Price { get; set; }
+        public int Status { get; set; } = 1;
+    }
+}

@@ -1,0 +1,588 @@
+@page "/coach/exercises"
+@page "/admin/exercises"
+@page "/superadmin/exercises"
+@attribute [Authorize(Roles = "Coach,Admin,SuperAdmin")]
+@inject ExerciseClient ExercisesApi
+@inject UploadClient UploadApi
+@inject ToastService Toasts
+@inject IStringLocalizer<SharedResources> L
+
+<div class="page">
+    <header class="page-head">
+        <div>
+            <h1 class="page-title">@L["Exercises"]</h1>
+            <p class="muted">@L["ExercisesSub"]</p>
+        </div>
+        <button class="btn btn-primary" @onclick="OpenCreate">
+            <Icon Name="add" /> @L["NewExercise"]
+        </button>
+    </header>
+
+    <div class="search-row glass-card">
+        <Icon Name="search" />
+        <input type="text" placeholder="@L["Search"] (@L["ExerciseSearchHint"])"
+               @bind="_search" @bind:event="oninput" @onkeyup="OnSearchKeyUp" />
+        @if (!string.IsNullOrEmpty(_search))
+        {
+            <button class="icon-btn" @onclick="ClearSearch"><Icon Name="close" /></button>
+        }
+    </div>
+
+    @if (_loading)
+    {
+        <div class="exercise-grid-cards">
+            <SkeletonCard Count="6" />
+        </div>
+    }
+    else if (_items is { Count: > 0 })
+    {
+        <div class="exercise-grid-cards">
+            @foreach (var ex in _items)
+            {
+                <div class="exercise-card glass-card">
+                    <div class="exercise-cover">
+                        @if (!string.IsNullOrEmpty(ex.ImageUrl))
+                        {
+                            <img src="@ex.ImageUrl" alt="@ex.Name" />
+                        }
+                        else
+                        {
+                            <Icon Name="fitness_center" />
+                        }
+                        @if (!string.IsNullOrEmpty(ex.DifficultyLevel))
+                        {
+                            <span class="status-pill primary">@ex.DifficultyLevel</span>
+                        }
+                        @if (ex.IsFeatured == true)
+                        {
+                            <span class="status-pill warn" style="top:0.6rem;left:0.6rem;right:auto;">★ @L["Featured"]</span>
+                        }
+                    </div>
+                    <h3>@ex.Name</h3>
+                    @if (!string.IsNullOrEmpty(ex.ArabicName))
+                    {
+                        <p class="muted small" dir="rtl">@ex.ArabicName</p>
+                    }
+                    @if (!string.IsNullOrEmpty(ex.TargetMuscle))
+                    {
+                        <p class="muted small">@ex.TargetMuscle@(string.IsNullOrEmpty(ex.Equipment) ? "" : $" · {ex.Equipment}")</p>
+                    }
+                    @if (!string.IsNullOrEmpty(ex.Description))
+                    {
+                        <p class="exercise-desc">@ex.Description</p>
+                    }
+                    <div class="user-actions">
+                        @if (!string.IsNullOrEmpty(ex.VideoUrl))
+                        {
+                            <button class="btn btn-ghost small" @onclick="() => OpenVideo(ex)">
+                                <Icon Name="play_circle" /> @L["Video"]
+                            </button>
+                        }
+                        <button class="btn btn-outline small" @onclick="() => OpenEdit(ex)">
+                            <Icon Name="edit" /> @L["Edit"]
+                        </button>
+                        <button class="btn btn-ghost small" @onclick="() => ConfirmDelete(ex)">
+                            <Icon Name="delete" /> @L["Delete"]
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="pager">
+            <button class="btn btn-outline small" @onclick="PrevPage" disabled="@(_page <= 1)">‹ @L["Prev"]</button>
+            <span class="muted small">@L["Page"] @_page / @_totalPages · @_totalCount</span>
+            <button class="btn btn-outline small" @onclick="NextPage" disabled="@(_page >= _totalPages)">@L["Next"] ›</button>
+        </div>
+    }
+    else
+    {
+        <p class="muted">@L["NoExercises"] <a class="link" @onclick="OpenCreate" @onclick:preventDefault style="cursor:pointer">@L["AddFirstOne"]</a>.</p>
+    }
+</div>
+
+<Modal IsOpen="_modalOpen" Title="@(_editingId.HasValue ? L["EditExercise"] : L["NewExercise"])" IsOpenChanged="(v) => _modalOpen = v">
+    <ChildContent>
+        <EditForm Model="_form" OnValidSubmit="Save" id="exForm">
+            <DataAnnotationsValidator />
+
+            <div class="grid-2">
+                <div>
+                    <label class="field-label">@L["Name"] *</label>
+                    <div class="field-input">
+                        <Icon Name="fitness_center" />
+                        <InputText @bind-Value="_form.Name" placeholder="Bench Press" />
+                    </div>
+                </div>
+                <div>
+                    <label class="field-label">@L["ArabicNameLabel"]</label>
+                    <div class="field-input">
+                        <Icon Name="translate" />
+                        <InputText @bind-Value="_form.ArabicName" dir="rtl" placeholder="بنش برس" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div>
+                    <label class="field-label">@L["TargetMuscle"]</label>
+                    <div class="field-input">
+                        <Icon Name="target" />
+                        <InputText @bind-Value="_form.TargetMuscle" placeholder="Chest" />
+                    </div>
+                </div>
+                <div>
+                    <label class="field-label">@L["Equipment"]</label>
+                    <div class="field-input">
+                        <Icon Name="build" />
+                        <InputText @bind-Value="_form.Equipment" placeholder="Barbell" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div>
+                    <label class="field-label">@L["Difficulty"]</label>
+                    <div class="field-input">
+                        <Icon Name="stairs" />
+                        <InputSelect @bind-Value="_form.DifficultyLevel">
+                            <option value="">—</option>
+                            <option value="Beginner">@L["Beginner"]</option>
+                            <option value="Intermediate">@L["Intermediate"]</option>
+                            <option value="Advanced">@L["Advanced"]</option>
+                            <option value="Pro">@L["Pro"]</option>
+                            <option value="Elite">@L["Elite"]</option>
+                        </InputSelect>
+                    </div>
+                </div>
+                <div>
+                    <label class="field-label">@L["ExerciseType"]</label>
+                    <div class="field-input">
+                        <Icon Name="category" />
+                        <InputText @bind-Value="_form.ExerciseType" placeholder="Strength / Cardio / Mobility…" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-3">
+                <div>
+                    <label class="field-label">@L["DefaultSets"]</label>
+                    <div class="field-input">
+                        <Icon Name="repeat" />
+                        <InputText @bind-Value="_form.SetsCount" placeholder="3" />
+                    </div>
+                </div>
+                <div>
+                    <label class="field-label">@L["DefaultReps"]</label>
+                    <div class="field-input">
+                        <Icon Name="repeat_one" />
+                        <InputText @bind-Value="_form.Reps" placeholder="8-12" />
+                    </div>
+                </div>
+                <div>
+                    <label class="field-label">@L["RestTime"]</label>
+                    <div class="field-input">
+                        <Icon Name="timer" />
+                        <InputText @bind-Value="_form.RestTime" placeholder="60s" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div>
+                    <label class="field-label">@L["CaloriesBurned"]</label>
+                    <div class="field-input">
+                        <Icon Name="local_fire_department" />
+                        <InputNumber @bind-Value="_form.CaloriesBurned" min="0" />
+                    </div>
+                </div>
+                <div class="flag-row">
+                    <label class="check"><InputCheckbox @bind-Value="_form.IsFeatured" /> <span>@L["Featured"]</span></label>
+                    <label class="check"><InputCheckbox @bind-Value="_form.IsActive" /> <span>@L["Active"]</span></label>
+                </div>
+            </div>
+
+            <label class="field-label">@L["Description"]</label>
+            <div class="field-input">
+                <Icon Name="description" />
+                <InputTextArea @bind-Value="_form.Description" rows="3" placeholder="@L["ShortCoachDesc"]" />
+            </div>
+
+            <label class="field-label">@L["VideoUrl"]</label>
+            <div class="field-input">
+                <Icon Name="play_circle" />
+                <InputText @bind-Value="_form.VideoUrl" placeholder="https://…" />
+            </div>
+
+            <label class="field-label">@L["Image"]</label>
+            <div class="logo-upload">
+                <div class="logo-preview">
+                    @if (!string.IsNullOrEmpty(_form.ImageUrl))
+                    {
+                        <img src="@_form.ImageUrl" alt="image" />
+                    }
+                    else
+                    {
+                        <Icon Name="image" />
+                    }
+                </div>
+                <div class="logo-actions">
+                    <InputFile OnChange="OnImageSelected" accept="image/*" id="ex-image-file" class="hidden-file" />
+                    <label for="ex-image-file" class="btn btn-outline small">
+                        <Icon Name="upload" />
+                        @(_uploading ? L["Uploading"] : L["ChooseImage"])
+                    </label>
+                    <div class="field-input plain inline">
+                        <InputText @bind-Value="_form.ImageUrl" placeholder="@L["OrPasteUrl"]" />
+                    </div>
+                    @if (!string.IsNullOrEmpty(_form.ImageUrl))
+                    {
+                        <button type="button" class="btn btn-ghost small" @onclick="ClearImage">@L["Remove"]</button>
+                    }
+                    <p class="muted small">PNG/JPG/WEBP/SVG, max 5 MB</p>
+                </div>
+            </div>
+
+            @* === STEPS === *@
+            <h4 class="section-head">@L["Steps"]</h4>
+            @for (var i = 0; i < _form.Steps.Count; i++)
+            {
+                var idx = i;
+                <div class="row-line">
+                    <span class="badge">@(idx + 1)</span>
+                    <div class="field-input plain grow">
+                        <InputText @bind-Value="_form.Steps[idx].Description" placeholder="@L["StepPlaceholder"]" />
+                    </div>
+                    <button type="button" class="icon-btn" @onclick="() => RemoveStep(idx)" title="@L["Remove"]">
+                        <Icon Name="close" />
+                    </button>
+                </div>
+            }
+            <button type="button" class="btn btn-ghost small" @onclick="AddStep">
+                <Icon Name="add" /> @L["AddStep"]
+            </button>
+
+            @* === BENEFITS === *@
+            <h4 class="section-head">@L["Benefits"]</h4>
+            @for (var i = 0; i < _form.Benefits.Count; i++)
+            {
+                var idx = i;
+                <div class="row-line">
+                    <Icon Name="check_circle" Style="color:var(--success)" />
+                    <div class="field-input plain grow">
+                        <InputText @bind-Value="_form.Benefits[idx].Benefit" placeholder="@L["BenefitPlaceholder"]" />
+                    </div>
+                    <button type="button" class="icon-btn" @onclick="() => RemoveBenefit(idx)" title="@L["Remove"]">
+                        <Icon Name="close" />
+                    </button>
+                </div>
+            }
+            <button type="button" class="btn btn-ghost small" @onclick="AddBenefit">
+                <Icon Name="add" /> @L["AddBenefit"]
+            </button>
+
+            @* === MISTAKES === *@
+            <h4 class="section-head">@L["CommonMistakes"]</h4>
+            @for (var i = 0; i < _form.Mistakes.Count; i++)
+            {
+                var idx = i;
+                <div class="row-line">
+                    <Icon Name="warning" Style="color:var(--danger)" />
+                    <div class="field-input plain grow">
+                        <InputText @bind-Value="_form.Mistakes[idx].Mistake" placeholder="@L["MistakePlaceholder"]" />
+                    </div>
+                    <button type="button" class="icon-btn" @onclick="() => RemoveMistake(idx)" title="@L["Remove"]">
+                        <Icon Name="close" />
+                    </button>
+                </div>
+            }
+            <button type="button" class="btn btn-ghost small" @onclick="AddMistake">
+                <Icon Name="add" /> @L["AddMistake"]
+            </button>
+
+            @if (!string.IsNullOrEmpty(_formError))
+            {
+                <p class="auth-error">@_formError</p>
+            }
+        </EditForm>
+    </ChildContent>
+    <Footer>
+        <button class="btn btn-outline" @onclick="() => _modalOpen = false">@L["Cancel"]</button>
+        <button class="btn btn-primary" type="submit" form="exForm" disabled="@_saving">
+            @(_saving ? L["Loading"] : (_editingId.HasValue ? L["SaveChanges"] : L["Create"]))
+        </button>
+    </Footer>
+</Modal>
+
+<VideoModal IsOpen="_videoOpen"
+            IsOpenChanged="(v) => _videoOpen = v"
+            VideoUrl="@_videoUrl"
+            Title="@_videoTitle"
+            Subtitle="@_videoSubtitle" />
+
+<Modal IsOpen="_deleteModalOpen" Title="@L["Delete"]" IsOpenChanged="(v) => _deleteModalOpen = v">
+    <ChildContent>
+        @if (_pendingDelete != null)
+        {
+            <p>@string.Format(L["ConfirmDeleteExercise"], _pendingDelete.Name)</p>
+            <p class="muted small">@L["DeleteExerciseWarning"]</p>
+        }
+    </ChildContent>
+    <Footer>
+        <button class="btn btn-outline" @onclick="() => _deleteModalOpen = false">@L["Cancel"]</button>
+        <button class="btn btn-primary" @onclick="ExecuteDelete" disabled="@_deleting">
+            <Icon Name="delete" />
+            @(_deleting ? L["Loading"] : L["Delete"])
+        </button>
+    </Footer>
+</Modal>
+
+@code {
+    private bool _loading = true;
+    private bool _modalOpen;
+    private bool _deleteModalOpen;
+    private bool _saving;
+    private bool _deleting;
+    private bool _uploading;
+
+    private List<ExerciseModel>? _items;
+    private ExerciseModel? _pendingDelete;
+    private long? _editingId;
+
+    // Video modal state
+    private bool _videoOpen;
+    private string? _videoUrl;
+    private string _videoTitle = "";
+    private string? _videoSubtitle;
+
+    private ExForm _form = new();
+    private string? _formError;
+
+    private int _page = 1;
+    private const int PageSize = 24;
+    private int _totalCount;
+    private int _totalPages = 1;
+    private string _search = "";
+    private CancellationTokenSource? _searchCts;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            var page = await ExercisesApi.GetAllAsync(
+                page: _page, pageSize: PageSize,
+                search: string.IsNullOrWhiteSpace(_search) ? null : _search);
+            _items = page?.Items ?? new();
+            _totalCount = page?.TotalCount ?? 0;
+            _totalPages = Math.Max(1, page?.TotalPages ?? 1);
+        }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+        _loading = false;
+    }
+
+    private async Task OnSearchKeyUp(KeyboardEventArgs e)
+    {
+        _searchCts?.Cancel();
+        _searchCts = new CancellationTokenSource();
+        var ct = _searchCts.Token;
+        try
+        {
+            await Task.Delay(300, ct);
+            if (!ct.IsCancellationRequested) { _page = 1; await LoadAsync(); }
+        }
+        catch (TaskCanceledException) { }
+    }
+
+    private async Task ClearSearch() { _search = ""; _page = 1; await LoadAsync(); }
+    private async Task PrevPage() { if (_page > 1) { _page--; await LoadAsync(); } }
+    private async Task NextPage() { if (_page < _totalPages) { _page++; await LoadAsync(); } }
+
+    private void OpenCreate()
+    {
+        _editingId = null;
+        _form = new ExForm { DifficultyLevel = "Beginner", IsActive = true };
+        _formError = null;
+        _modalOpen = true;
+    }
+
+    private async Task OpenEdit(ExerciseModel ex)
+    {
+        _editingId = ex.Id;
+        _formError = null;
+        _modalOpen = true;
+
+        // Fetch full record (children aren't included on the list endpoint).
+        try
+        {
+            var full = await ExercisesApi.GetByIdAsync(ex.Id) ?? ex;
+            _form = new ExForm
+            {
+                Name = full.Name,
+                ArabicName = full.ArabicName,
+                Description = full.Description,
+                TargetMuscle = full.TargetMuscle,
+                Equipment = full.Equipment,
+                DifficultyLevel = full.DifficultyLevel ?? "Beginner",
+                ExerciseType = full.ExerciseType,
+                SetsCount = full.SetsCount,
+                Reps = full.Reps,
+                RestTime = full.RestTime,
+                CaloriesBurned = full.CaloriesBurned,
+                IsFeatured = full.IsFeatured ?? false,
+                IsActive = full.IsActive ?? true,
+                VideoUrl = full.VideoUrl,
+                ImageUrl = full.ImageUrl,
+                Steps = full.Steps?.Select(s => new StepRow { Description = s.Description }).ToList() ?? new(),
+                Benefits = full.Benefits?.Select(b => new BenefitRow { Benefit = b.Benefit }).ToList() ?? new(),
+                Mistakes = full.Mistakes?.Select(m => new MistakeRow { Mistake = m.Mistake }).ToList() ?? new()
+            };
+        }
+        catch (Exception ex2) { Toasts.Error(ex2.Message); }
+    }
+
+    private async Task OnImageSelected(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        if (file == null) return;
+        if (file.Size > 5 * 1024 * 1024) { Toasts.Error(L["FileTooLarge"]); return; }
+        _uploading = true;
+        try
+        {
+            await using var stream = file.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024);
+            var url = await UploadApi.UploadImageAsync(stream, file.Name, folder: "exercises");
+            _form.ImageUrl = url;
+            Toasts.Success(L["ImageUploaded"]);
+        }
+        catch (Exception ex) { Toasts.Error(L["UploadFailed"] + ": " + ex.Message); }
+        _uploading = false;
+    }
+
+    private void ClearImage() => _form.ImageUrl = null;
+
+    private void AddStep() => _form.Steps.Add(new StepRow());
+    private void RemoveStep(int i) { if (i >= 0 && i < _form.Steps.Count) _form.Steps.RemoveAt(i); }
+    private void AddBenefit() => _form.Benefits.Add(new BenefitRow());
+    private void RemoveBenefit(int i) { if (i >= 0 && i < _form.Benefits.Count) _form.Benefits.RemoveAt(i); }
+    private void AddMistake() => _form.Mistakes.Add(new MistakeRow());
+    private void RemoveMistake(int i) { if (i >= 0 && i < _form.Mistakes.Count) _form.Mistakes.RemoveAt(i); }
+
+    private async Task Save()
+    {
+        _formError = null;
+        if (string.IsNullOrWhiteSpace(_form.Name)) { _formError = L["NameRequired"]; return; }
+
+        _saving = true;
+        try
+        {
+            var dto = new
+            {
+                _form.Name,
+                _form.ArabicName,
+                _form.Description,
+                _form.TargetMuscle,
+                _form.Equipment,
+                _form.DifficultyLevel,
+                _form.ExerciseType,
+                _form.SetsCount,
+                _form.Reps,
+                _form.RestTime,
+                _form.CaloriesBurned,
+                _form.IsFeatured,
+                _form.IsActive,
+                _form.VideoUrl,
+                _form.ImageUrl,
+                Steps = _form.Steps
+                    .Where(s => !string.IsNullOrWhiteSpace(s.Description))
+                    .Select((s, i) => new { StepNumber = i + 1, s.Description })
+                    .ToList(),
+                Benefits = _form.Benefits
+                    .Where(b => !string.IsNullOrWhiteSpace(b.Benefit))
+                    .Select(b => new { b.Benefit })
+                    .ToList(),
+                Mistakes = _form.Mistakes
+                    .Where(m => !string.IsNullOrWhiteSpace(m.Mistake))
+                    .Select(m => new { m.Mistake })
+                    .ToList()
+            };
+
+            if (_editingId.HasValue)
+            {
+                await ExercisesApi.UpdateAsync(_editingId.Value, dto);
+                Toasts.Success(L["ExerciseUpdated"]);
+            }
+            else
+            {
+                await ExercisesApi.CreateAsync(dto);
+                Toasts.Success(L["ExerciseCreated"]);
+            }
+            _modalOpen = false;
+            await LoadAsync();
+        }
+        catch (Exception ex) { _formError = ex.Message; }
+        _saving = false;
+    }
+
+    private void OpenVideo(ExerciseModel ex)
+    {
+        _videoUrl = ex.VideoUrl;
+        _videoTitle = ex.Name;
+        // Compose a small subtitle from muscle / equipment / difficulty when available.
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(ex.TargetMuscle)) parts.Add(ex.TargetMuscle);
+        if (!string.IsNullOrWhiteSpace(ex.Equipment))   parts.Add(ex.Equipment);
+        if (!string.IsNullOrWhiteSpace(ex.DifficultyLevel)) parts.Add(ex.DifficultyLevel);
+        _videoSubtitle = parts.Count > 0 ? string.Join(" · ", parts) : null;
+        _videoOpen = true;
+    }
+
+    private void ConfirmDelete(ExerciseModel ex)
+    {
+        _pendingDelete = ex;
+        _deleteModalOpen = true;
+    }
+
+    private async Task ExecuteDelete()
+    {
+        if (_pendingDelete == null) return;
+        _deleting = true;
+        try
+        {
+            await ExercisesApi.DeleteAsync(_pendingDelete.Id);
+            Toasts.Success(L["ExerciseDeleted"]);
+            _deleteModalOpen = false;
+            _pendingDelete = null;
+            await LoadAsync();
+        }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+        _deleting = false;
+    }
+
+    private class ExForm
+    {
+        [System.ComponentModel.DataAnnotations.Required] public string Name { get; set; } = "";
+        public string? ArabicName { get; set; }
+        public string? Description { get; set; }
+        public string? TargetMuscle { get; set; }
+        public string? Equipment { get; set; }
+        public string? DifficultyLevel { get; set; } = "Beginner";
+        public string? ExerciseType { get; set; }
+        public string? SetsCount { get; set; }
+        public string? Reps { get; set; }
+        public string? RestTime { get; set; }
+        public int? CaloriesBurned { get; set; }
+        public bool IsFeatured { get; set; }
+        public bool IsActive { get; set; } = true;
+        public string? VideoUrl { get; set; }
+        public string? ImageUrl { get; set; }
+        public List<StepRow> Steps { get; set; } = new();
+        public List<BenefitRow> Benefits { get; set; } = new();
+        public List<MistakeRow> Mistakes { get; set; } = new();
+    }
+
+    private class StepRow { public string? Description { get; set; } }
+    private class BenefitRow { public string? Benefit { get; set; } }
+    private class MistakeRow { public string? Mistake { get; set; } }
+}

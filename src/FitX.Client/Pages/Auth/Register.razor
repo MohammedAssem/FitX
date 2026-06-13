@@ -1,0 +1,344 @@
+@page "/register"
+@layout EmptyLayout
+@inject AuthService AuthSvc
+@inject GymClient GymsApi
+@inject NavigationManager Nav
+@inject ToastService Toasts
+@inject IStringLocalizer<SharedResources> L
+
+<section class="auth-page wide">
+    <div class="auth-language-strip">
+        <LanguageSwitcher />
+    </div>
+    <div class="auth-card glass-card">
+        <div class="auth-brand">
+            <h1 class="logo">@L["AppName"]</h1>
+            <p class="tagline">@L["Tagline"]</p>
+        </div>
+        <h2 class="auth-title">@L["CreateAccount"]</h2>
+        <p class="auth-sub">@L["StartTraining"]</p>
+
+        <Stepper Steps="_steps" Current="_step" Clickable="true" OnStepClick="GoTo" />
+
+        <EditForm Model="_model" OnValidSubmit="HandleStepSubmit" class="auth-form">
+            <DataAnnotationsValidator />
+
+            <div class="wizard-body">
+                @switch (_step)
+                {
+                    case 0:
+                        @* ----- Step 1: Account ----- *@
+                        <label class="field-label">@L["FullName"] *</label>
+                        <div class="field-input">
+                            <Icon Name="person" />
+                            <InputText @bind-Value="_model.FullName" />
+                        </div>
+
+                        <label class="field-label">@L["PhoneNumber"] *</label>
+                        <div class="field-input">
+                            <Icon Name="call" />
+                            <InputText @bind-Value="_model.PhoneNumber" />
+                        </div>
+
+                        <label class="field-label">@L["EmailOptional"]</label>
+                        <div class="field-input">
+                            <Icon Name="mail" />
+                            <InputText @bind-Value="_model.Email" />
+                        </div>
+
+                        <label class="field-label">@L["Password"] *</label>
+                        <div class="field-input">
+                            <Icon Name="lock" />
+                            <InputText type="password" @bind-Value="_model.Password" />
+                        </div>
+                        break;
+
+                    case 1:
+                        @* ----- Step 2: Personal stats ----- *@
+                        <div class="grid-2">
+                            <div>
+                                <label class="field-label">@L["Age"]</label>
+                                <div class="field-input">
+                                    <Icon Name="cake" />
+                                    <InputNumber @bind-Value="_model.Age" min="10" max="100" placeholder="25" />
+                                </div>
+                            </div>
+                            <div>
+                                <label class="field-label">@L["HeightCm"]</label>
+                                <div class="field-input">
+                                    <Icon Name="height" />
+                                    <InputNumber @bind-Value="_model.Height" min="80" max="260" placeholder="175" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid-2">
+                            <div>
+                                <label class="field-label">@L["WeightKgLabel"]</label>
+                                <div class="field-input">
+                                    <Icon Name="monitor_weight" />
+                                    <InputNumber @bind-Value="_model.Weight" min="20" max="300" placeholder="78" />
+                                </div>
+                            </div>
+                            <div>
+                                <label class="field-label">@L["Gender"]</label>
+                                <div class="gender-grid">
+                                    @foreach (var g in _genders)
+                                    {
+                                        var key = g.Value;
+                                        <button type="button"
+                                                class="choice-pill @(_model.Gender == key ? "selected" : "")"
+                                                @onclick="() => _model.Gender = key">
+                                            <Icon Name="@g.Icon" />
+                                            <span>@L[g.Key]</span>
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                        break;
+
+                    case 2:
+                        @* ----- Step 3: Goals + Gym ----- *@
+                        <label class="field-label">@L["TrainingTarget"]</label>
+                        <div class="target-grid">
+                            @foreach (var t in _targets)
+                            {
+                                var key = t.Value;
+                                <button type="button"
+                                        class="choice-pill @(_model.Target == key ? "selected" : "")"
+                                        @onclick="() => _model.Target = key">
+                                    <Icon Name="@t.Icon" />
+                                    <span>@L[t.Key]</span>
+                                </button>
+                            }
+                        </div>
+
+                        <label class="field-label" style="margin-top:var(--space-md);">@L["LevelOfExperience"]</label>
+                        <div class="level-grid">
+                            @foreach (var lv in _levels)
+                            {
+                                var key = lv.Value;
+                                <button type="button"
+                                        class="choice-pill @(_model.LevelOfExperience == key ? "selected" : "")"
+                                        @onclick="() => _model.LevelOfExperience = key">
+                                    <Icon Name="@lv.Icon" />
+                                    <span>@L[lv.Key]</span>
+                                </button>
+                            }
+                        </div>
+
+                        <label class="field-label" style="margin-top:var(--space-md);">@L["Gym"] *</label>
+                        <div class="field-input">
+                            <Icon Name="search" />
+                            <input type="text"
+                                   maxlength="40"
+                                   placeholder="@L["GymSearchPlaceholder"]"
+                                   value="@_gymSearch"
+                                   @oninput="OnGymSearchInput" />
+                        </div>
+
+                        @if (_searching)
+                        {
+                            <p class="muted small">@L["Loading"]</p>
+                        }
+                        else if (_gymOptions is { Count: > 0 })
+                        {
+                            <div class="lookup-list">
+                                @foreach (var g in _gymOptions)
+                                {
+                                    <button type="button"
+                                            class="lookup-row @(_model.GymId == g.Id ? "selected" : "")"
+                                            @onclick="() => SelectGym(g)">
+                                        <Icon Name="fitness_center" />
+                                        <span class="lookup-name">@g.Name</span>
+                                        <span class="muted small">@g.Slug</span>
+                                        @if (_model.GymId == g.Id)
+                                        {
+                                            <Icon Name="check" Class="check" />
+                                        }
+                                    </button>
+                                }
+                            </div>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(_gymSearch) && _gymSearch.Length >= 4)
+                        {
+                            <p class="muted small">@L["NoMessages"]</p>
+                        }
+                        break;
+                }
+
+                @if (!string.IsNullOrEmpty(_error))
+                {
+                    <div class="auth-error">@_error</div>
+                }
+            </div>
+
+            <div class="wizard-actions">
+                @if (_step > 0)
+                {
+                    <button type="button" class="btn btn-outline" @onclick="Back" disabled="@_loading">
+                        <Icon Name="arrow_back" /> @L["Back"]
+                    </button>
+                }
+                else
+                {
+                    <span class="spacer"></span>
+                }
+                <span class="spacer"></span>
+                <button type="submit" class="btn btn-primary" disabled="@(_loading || (_step == _steps.Count - 1 && _model.GymId == 0))">
+                    @if (_loading)
+                    {
+                        @L["Loading"]
+                    }
+                    else if (_step < _steps.Count - 1)
+                    {
+                        @L["Next"]
+                        <Icon Name="arrow_forward" />
+                    }
+                    else
+                    {
+                        @L["CreateAccount"]
+                    }
+                </button>
+            </div>
+
+            <p class="auth-foot">
+                @L["AlreadyHaveAccount"] <a href="login" class="link strong">@L["Login"]</a>
+            </p>
+        </EditForm>
+    </div>
+    <p class="auth-motto">@L["Motto"]</p>
+</section>
+
+@code {
+    private RegisterRequest _model = new();
+    private int _step;
+    private bool _loading;
+    private bool _searching;
+    private string? _error;
+    private string _gymSearch = "";
+    private List<GymLookupModel>? _gymOptions;
+    private CancellationTokenSource? _searchCts;
+
+    private List<StepperItem> _steps = null!;
+
+    private record Choice(string Key, string Value, string Icon);
+    private readonly List<Choice> _genders = new()
+    {
+        new("GenderMale",   "Male",            "male"),
+        new("GenderFemale", "Female",          "female"),
+        new("GenderOther",  "Other",           "transgender"),
+        new("GenderPNTS",   "PreferNotToSay",  "block")
+    };
+    private readonly List<Choice> _targets = new()
+    {
+        new("TargetBulking",  "Bulking",     "fitness_center"),
+        new("TargetCutting",  "Cutting",     "scale"),
+        new("TargetMaintain", "Maintain",    "balance"),
+        new("TargetStrength", "Strength",    "exercise"),
+        new("TargetEndurance","Endurance",   "directions_run"),
+        new("TargetMobility", "Mobility",    "accessibility_new")
+    };
+    private readonly List<Choice> _levels = new()
+    {
+        new("Beginner",     "Beginner",     "looks_one"),
+        new("Intermediate", "Intermediate", "looks_two"),
+        new("Advanced",     "Advanced",     "looks_3"),
+        new("Pro",          "Pro",          "emoji_events")
+    };
+
+    protected override void OnInitialized()
+    {
+        _steps = new()
+        {
+            new(L["StepAccount"], "person",         L["StepAccountSub"]),
+            new(L["StepPersonal"], "monitor_weight", L["StepPersonalSub"]),
+            new(L["StepGoals"], "flag",             L["StepGoalsSub"])
+        };
+    }
+
+    private async Task OnGymSearchInput(ChangeEventArgs e)
+    {
+        _gymSearch = e.Value?.ToString() ?? string.Empty;
+        _model.GymId = 0;
+
+        _searchCts?.Cancel();
+        _searchCts = new CancellationTokenSource();
+        var token = _searchCts.Token;
+
+        if (_gymSearch.Length < 4)
+        {
+            _gymOptions = null;
+            return;
+        }
+
+        _searching = true;
+        try
+        {
+            await Task.Delay(200, token);
+            if (token.IsCancellationRequested) return;
+            _gymOptions = await GymsApi.LookupAsync(_gymSearch);
+        }
+        catch (TaskCanceledException) { }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+        finally { _searching = false; }
+    }
+
+    private void SelectGym(GymLookupModel g)
+    {
+        _model.GymId = g.Id;
+        _gymSearch = g.Name;
+        _gymOptions = null;
+    }
+
+    private void GoTo(int idx) { if (idx >= 0 && idx <= _step) _step = idx; }
+
+    private void Back() { if (_step > 0) { _step--; _error = null; } }
+
+    private async Task HandleStepSubmit()
+    {
+        _error = null;
+
+        // ----- Step-local validation -----
+        switch (_step)
+        {
+            case 0:
+                if (string.IsNullOrWhiteSpace(_model.FullName)) { _error = L["NameRequired"]; return; }
+                if (string.IsNullOrWhiteSpace(_model.PhoneNumber)) { _error = L["PhoneRequired"]; return; }
+                if (string.IsNullOrWhiteSpace(_model.Password) || _model.Password.Length < 6)
+                { _error = L["PasswordMinLen"]; return; }
+                break;
+            case 1:
+                // All optional — nothing to enforce.
+                break;
+            case 2:
+                if (_model.GymId == 0) { _error = L["PickGym"]; return; }
+                break;
+        }
+
+        if (_step < _steps.Count - 1)
+        {
+            _step++;
+            return;
+        }
+
+        // ----- Final submit -----
+        _loading = true;
+        var (ok, error) = await AuthSvc.RegisterAsync(_model);
+        _loading = false;
+
+        if (!ok)
+        {
+            _error = error;
+            Toasts.Error(error ?? L["LoginFailed"]);
+            return;
+        }
+
+        Toasts.Success(L["CreateAccount"]);
+        // Trainees go straight into the intake assessment after sign-up.
+        // Coaches / Admin / SuperAdmin land on their dashboard via "/".
+        var landingPath = _model.Role == "Trainee" ? "/assessment" : "/";
+        Nav.NavigateTo(landingPath, true);
+    }
+}

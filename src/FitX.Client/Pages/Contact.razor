@@ -1,0 +1,139 @@
+@page "/contact"
+@layout MainLayout
+@inject ContactClient ContactApi
+@inject AuthService AuthSvc
+@inject ToastService Toasts
+@inject IStringLocalizer<SharedResources> L
+
+<div class="page contact-page">
+    <header class="page-head">
+        <div>
+            <h1 class="page-title">@L["ContactUs"]</h1>
+            <p class="muted">@L["ContactSub"]</p>
+        </div>
+    </header>
+
+    <div class="contact-grid">
+        <!-- Form -->
+        <section class="glass-card contact-form">
+            <EditForm Model="_form" OnValidSubmit="Send">
+                <DataAnnotationsValidator />
+                <label class="field-label">@L["FullName"]</label>
+                <div class="field-input">
+                    <Icon Name="person" />
+                    <InputText @bind-Value="_form.FullName" placeholder="John Doe" />
+                </div>
+
+                <label class="field-label">@L["EmailOrPhone"]</label>
+                <div class="field-input">
+                    <Icon Name="mail" />
+                    <InputText @bind-Value="_form.Email" placeholder="john@performance.com" />
+                </div>
+
+                <label class="field-label">@L["Message"]</label>
+                <div class="field-input">
+                    <Icon Name="chat" />
+                    <InputTextArea @bind-Value="_form.Message" placeholder="@L["MessagePlaceholder"]" rows="5" />
+                </div>
+
+                <button type="submit" class="btn btn-primary glow full" disabled="@_sending">
+                    <Icon Name="send" />
+                    @(_sending ? L["Loading"] : L["SendMessage"])
+                </button>
+            </EditForm>
+        </section>
+
+        <!-- Right column: map + info + social -->
+        <div class="contact-side">
+            <section class="map-card glass-card">
+                <div class="map-art">
+                    <Icon Name="public" />
+                </div>
+                <div class="map-pin">
+                    <Icon Name="location_on" />
+                    <span>123 Performance Way, Elite District</span>
+                </div>
+            </section>
+
+            <div class="info-cards">
+                <div class="info-card glass-card">
+                    <div class="info-icon primary">
+                        <Icon Name="call" />
+                    </div>
+                    <div>
+                        <p class="label-caps">@L["Phone"]</p>
+                        <p class="info-value">+1 (555) 123-4567</p>
+                    </div>
+                </div>
+
+                <div class="info-card glass-card">
+                    <div class="info-icon teal">
+                        <Icon Name="mail" />
+                    </div>
+                    <div>
+                        <p class="label-caps">@L["EmailOrPhone"]</p>
+                        <p class="info-value">train@fitx.com</p>
+                    </div>
+                </div>
+            </div>
+
+            <section class="social-card glass-card">
+                <p class="label-caps">@L["JoinCommunity"]</p>
+                <div class="social-row">
+                    <a href="#" class="social-link" aria-label="Share">
+                        <Icon Name="share" />
+                    </a>
+                    <a href="#" class="social-link" aria-label="Web">
+                        <Icon Name="public" />
+                    </a>
+                    <a href="#" class="social-link" aria-label="Forum">
+                        <Icon Name="forum" />
+                    </a>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+@code {
+    private readonly ContactForm _form = new();
+    private bool _sending;
+    private long? _gymId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var current = await AuthSvc.GetCurrentUserAsync();
+        if (current != null)
+        {
+            _gymId = current.GymId == 0 ? null : current.GymId;
+            if (string.IsNullOrWhiteSpace(_form.FullName)) _form.FullName = current.FullName;
+            if (string.IsNullOrWhiteSpace(_form.Email)) _form.Email = current.Email ?? current.PhoneNumber;
+        }
+    }
+
+    private async Task Send()
+    {
+        _sending = true;
+        try
+        {
+            await ContactApi.CreateAsync(new
+            {
+                _form.FullName,
+                _form.Email,
+                _form.Message,
+                GymId = _gymId
+            });
+            Toasts.Success(L["MessageSent"]);
+            _form.Message = string.Empty;
+        }
+        catch (Exception ex) { Toasts.Error("Send failed: " + ex.Message); }
+        _sending = false;
+    }
+
+    private class ContactForm
+    {
+        [System.ComponentModel.DataAnnotations.Required] public string FullName { get; set; } = "";
+        [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.EmailAddress] public string Email { get; set; } = "";
+        [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.MinLength(10)] public string Message { get; set; } = "";
+    }
+}

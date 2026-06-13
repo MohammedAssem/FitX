@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Maskable icon: the inner safe area is the central 80% (Android's launcher may
+  crop the outer 10% on each side). Full-bleed brand background + glyph
+  centered in the safe zone.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#bb152c"/>
+      <stop offset="100%" stop-color="#ff535b"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#g)"/>
+  <text x="50%" y="56%" text-anchor="middle"
+        font-family="Montserrat, Inter, sans-serif" font-weight="800" font-size="200"
+        fill="#fff">FX</text>
+</svg>

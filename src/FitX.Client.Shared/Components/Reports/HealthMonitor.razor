@@ -1,0 +1,27 @@
+@namespace FitX.Client.Components
+@*
+    Compact health-status card. The Severity prop ("ok" | "warn" | "bad")
+    paints the left rail and the icon colour so the CEO can scan the row.
+*@
+
+<article class="health-monitor glass-card sev-@Severity">
+    <div class="hm-rail"></div>
+    <div class="hm-icon"><Icon Name="@Icon" /></div>
+    <div class="hm-body">
+        <p class="label-caps">@Label</p>
+        <h3 class="hm-value">@Value</h3>
+        @if (!string.IsNullOrEmpty(Detail))
+        {
+            <p class="muted small">@Detail</p>
+        }
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public string Icon { get; set; } = "info";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public string Value { get; set; } = "";
+    [Parameter] public string? Detail { get; set; }
+    /// <summary>"ok" | "warn" | "bad" — drives colour.</summary>
+    [Parameter] public string Severity { get; set; } = "ok";
+}

@@ -1,0 +1,26 @@
+@*
+    Generic pulsing placeholder. Width / Height accept any valid CSS value
+    ("100%", "320px", "12rem", "8em"…); Rounded chooses between sharp,
+    rounded-md (default), or full-circle for avatar-style placeholders.
+
+    Usage:
+        <SkeletonBlock Width="60%" Height="14px" />
+        <SkeletonBlock Width="48px" Height="48px" Rounded="circle" />
+*@
+<div class="skeleton @CssShape" style="@CssVars" aria-hidden="true"></div>
+
+@code {
+    [Parameter] public string Width { get; set; } = "100%";
+    [Parameter] public string Height { get; set; } = "1em";
+    /// <summary>"sharp" · "md" (default) · "lg" · "circle"</summary>
+    [Parameter] public string Rounded { get; set; } = "md";
+
+    private string CssShape => Rounded switch
+    {
+        "sharp"  => "is-sharp",
+        "lg"     => "is-lg",
+        "circle" => "is-circle",
+        _        => "is-md"
+    };
+    private string CssVars => $"--skw:{Width}; --skh:{Height};";
+}

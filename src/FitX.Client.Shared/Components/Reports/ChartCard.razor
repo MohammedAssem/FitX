@@ -1,0 +1,25 @@
+@namespace FitX.Client.Components
+@*
+    Standard frame around any chart on the dashboard. Span=2 makes the
+    card span two columns on the trends grid (used for the volume chart).
+*@
+
+<article class="glass-card chart-card @(Span == 2 ? "span-2" : "")">
+    <header class="chart-card-head">
+        @if (!string.IsNullOrEmpty(Icon))
+        {
+            <Icon Name="@Icon" />
+        }
+        <h3>@Title</h3>
+    </header>
+    <div class="chart-card-body">
+        @ChildContent
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public int Span { get; set; } = 1;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -1,0 +1,17 @@
+<div class="progress-bar">
+    <div class="track">
+        <div class="fill" style="width: @($"{Percent}%");"></div>
+    </div>
+    @if (ShowLabels)
+    {
+        <div class="progress-labels">
+            <span>0%</span>
+            <span>100%</span>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public int Percent { get; set; }
+    [Parameter] public bool ShowLabels { get; set; } = true;
+}

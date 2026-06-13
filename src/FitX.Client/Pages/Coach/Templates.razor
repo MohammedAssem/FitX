@@ -1,0 +1,63 @@
+@page "/coach/templates"
+@attribute [Authorize(Roles = "Coach,Admin,SuperAdmin")]
+@inject WorkoutClient Workouts
+
+<div class="page">
+    <header class="page-head">
+        <div>
+            <h1 class="page-title">Workout Templates</h1>
+            <p class="muted">Design and deploy high-performance routines for your athletes.</p>
+        </div>
+    </header>
+
+    <div class="filter-pills">
+        <button class="pill active">All Templates</button>
+        <button class="pill">Push Pull Legs</button>
+        <button class="pill">Full Body</button>
+    </div>
+
+    @if (_loading)
+    {
+        <p class="muted">Loading…</p>
+    }
+    else if (_programs is { Count: > 0 })
+    {
+        <div class="template-grid">
+            @foreach (var p in _programs)
+            {
+                <div class="template-card glass-card">
+                    <div class="template-cover">
+                        <Icon Name="fitness_center" />
+                        <span class="status-pill primary">TEMPLATE</span>
+                    </div>
+                    <h3>@p.Title</h3>
+                    <div class="template-meta">
+                        <div><p class="label-caps muted">Days</p><p>@p.Days.Count</p></div>
+                        <div><p class="label-caps muted">Coach</p><p>@(p.CoachName ?? "—")</p></div>
+                    </div>
+                    <button class="btn btn-primary full">Apply to Player</button>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <p class="muted">No templates yet. <a href="coach/create-workout" class="link">Create one</a>.</p>
+    }
+</div>
+
+@code {
+    private bool _loading = true;
+    private List<WorkoutPlanModel>? _programs;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var page = await Workouts.GetAllAsync(templatesOnly: true);
+            _programs = page?.Items;
+        }
+        catch { }
+        _loading = false;
+    }
+}

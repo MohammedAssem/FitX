@@ -1,0 +1,97 @@
+@inject AuthenticationStateProvider AuthState
+@inject AuthService AuthSvc
+@inject NavigationManager Nav
+@inject NotificationsClient NotificationsApi
+@inject SidebarState Sidebar
+@implements IDisposable
+
+<header class="topbar">
+    <button class="icon-btn topbar-menu" @onclick="Sidebar.Toggle" aria-label="Menu">
+        <Icon Name="menu" />
+    </button>
+
+    <div class="topbar-brand">
+        <span class="brand-logo">FITX</span>
+        <span class="brand-tag">Performance Protocol</span>
+    </div>
+
+    <div class="topbar-actions">
+        <LanguageSwitcher />
+        <button class="icon-btn bell-btn" aria-label="Notifications" @onclick="GoNotifications" title="Notifications">
+            <Icon Name="notifications" />
+            @if (_unreadCount > 0)
+            {
+                <span class="badge-count">@(_unreadCount > 99 ? "99+" : _unreadCount.ToString())</span>
+            }
+        </button>
+        <div class="profile-chip">
+            <div class="avatar">
+                @if (!string.IsNullOrEmpty(_user?.ProfileImageUrl))
+                {
+                    <img src="@_user.ProfileImageUrl" alt="avatar" />
+                }
+                else
+                {
+                    <span>@Initials</span>
+                }
+            </div>
+            <div class="profile-meta">
+                <span class="profile-name">@(_user?.FullName ?? "Guest")</span>
+                <span class="profile-role">@(_user?.Role ?? "—") @(string.IsNullOrEmpty(_user?.GymName) ? "" : "· " + _user.GymName)</span>
+            </div>
+            <button class="icon-btn" @onclick="Logout" aria-label="Logout" title="Logout">
+                <Icon Name="logout" />
+            </button>
+        </div>
+    </div>
+</header>
+
+@code {
+    private UserInfo? _user;
+    private int _unreadCount;
+    private System.Threading.Timer? _pollTimer;
+
+    private string Initials => string.IsNullOrWhiteSpace(_user?.FullName)
+        ? "?"
+        : string.Concat(_user.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => p[0])).ToUpper();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _user = await AuthSvc.GetCurrentUserAsync();
+        await RefreshUnreadAsync();
+        Nav.LocationChanged += OnLocationChanged;
+        // Poll every 60 seconds for new notifications.
+        _pollTimer = new System.Threading.Timer(async _ => await InvokeAsync(RefreshUnreadAsync), null,
+            TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(60));
+    }
+
+    private async Task RefreshUnreadAsync()
+    {
+        try
+        {
+            _unreadCount = await NotificationsApi.GetUnreadCountAsync();
+            StateHasChanged();
+        }
+        catch { /* ignore */ }
+    }
+
+    private async void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        // Refresh the bell when navigating away from /notifications (likely after marking some read).
+        await RefreshUnreadAsync();
+    }
+
+    private void GoNotifications() => Nav.NavigateTo("notifications");
+
+    private async Task Logout()
+    {
+        await AuthSvc.LogoutAsync();
+        Nav.NavigateTo("login", true);
+    }
+
+    public void Dispose()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+        _pollTimer?.Dispose();
+    }
+}

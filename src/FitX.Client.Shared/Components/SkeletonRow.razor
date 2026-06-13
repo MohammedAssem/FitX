@@ -1,0 +1,22 @@
+@*
+    Stacked horizontal rows — used in place of a table or list while it loads.
+    Renders <Count /> rows; each row has an avatar + two stacked text lines + a
+    short trailing chip.
+*@
+<div class="skeleton-rows" aria-hidden="true">
+    @for (var i = 0; i < Count; i++)
+    {
+        <div class="skeleton-row">
+            <div class="skeleton is-circle" style="--skw:36px; --skh:36px;"></div>
+            <div class="skeleton-row-text">
+                <div class="skeleton is-md" style="--skw:70%; --skh:13px;"></div>
+                <div class="skeleton is-md" style="--skw:40%; --skh:10px;"></div>
+            </div>
+            <div class="skeleton is-lg" style="--skw:64px; --skh:24px;"></div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public int Count { get; set; } = 5;
+}

@@ -1,0 +1,63 @@
+<div class="player-card glass-card">
+    <div class="player-head">
+        <div class="player-avatar">
+            @if (!string.IsNullOrEmpty(AvatarUrl))
+            {
+                <img src="@AvatarUrl" alt="@FullName" />
+            }
+            else
+            {
+                <span>@Initials</span>
+            }
+        </div>
+        <div class="player-meta">
+            <h3 class="player-name">@FullName</h3>
+            <p class="player-phase">@Phase</p>
+        </div>
+        <span class="status-pill @(IsActive ? "active" : "inactive")">
+            @(IsActive ? "ACTIVE" : "INACTIVE")
+        </span>
+    </div>
+    <div class="player-stats">
+        <div class="stat">
+            <span class="label">LAST WORKOUT</span>
+            <span class="value">@LastWorkout</span>
+        </div>
+        <div class="stat right">
+            <span class="label">ADHERENCE</span>
+            <span class="value @AdherenceClass">@Adherence%</span>
+        </div>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(NoteIcon) || !string.IsNullOrWhiteSpace(Note))
+    {
+        <div class="player-note">
+            @if (!string.IsNullOrWhiteSpace(NoteIcon))
+            {
+                <Icon Name="@NoteIcon" />
+            }
+            <span>@Note</span>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string FullName { get; set; } = "";
+    [Parameter] public string? AvatarUrl { get; set; }
+    [Parameter] public string? Phase { get; set; }
+    [Parameter] public bool IsActive { get; set; } = true;
+    [Parameter] public string? LastWorkout { get; set; } = "—";
+    [Parameter] public int Adherence { get; set; }
+    [Parameter] public string? Note { get; set; }
+    [Parameter] public string? NoteIcon { get; set; }
+
+    private string Initials => string.IsNullOrWhiteSpace(FullName)
+        ? "?"
+        : string.Concat(FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => p[0])).ToUpper();
+
+    private string AdherenceClass => Adherence switch
+    {
+        >= 90 => "good",
+        >= 70 => "warn",
+        _ => "bad"
+    };
+}

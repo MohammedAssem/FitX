@@ -1,0 +1,65 @@
+@page "/verify-email"
+@layout EmptyLayout
+@inject HttpClient Http
+@inject NavigationManager Nav
+@inject IStringLocalizer<SharedResources> L
+
+<section class="auth-shell">
+    <div class="auth-card glass-card" style="max-width:480px;text-align:center;">
+        <div class="auth-brand"><h1 class="logo">@L["AppName"]</h1></div>
+
+        @switch (_state)
+        {
+            case State.Working:
+                <h2 class="auth-title">@L["VerifyingEmail"]</h2>
+                <p class="muted">@L["OneMoment"]</p>
+                break;
+            case State.Done:
+                <Icon Name="check_circle" Style="font-size:48px;color:var(--success,#2dbe6e);margin-bottom:12px" />
+                <h2 class="auth-title">@L["EmailVerifiedTitle"]</h2>
+                <p class="muted">@L["EmailVerifiedBody"]</p>
+                <a class="btn btn-primary full" href="/">@L["GoToDashboard"]</a>
+                break;
+            case State.Failed:
+                <Icon Name="warning" Style="font-size:48px;color:var(--primary-container);margin-bottom:12px" />
+                <h2 class="auth-title">@L["EmailVerifyFailedTitle"]</h2>
+                <p class="muted">@(_error ?? L["EmailVerifyFailedBody"])</p>
+                <a class="btn btn-outline full" href="/login">@L["BackToLogin"]</a>
+                break;
+        }
+    </div>
+</section>
+
+@code {
+    private enum State { Working, Done, Failed }
+    private State _state = State.Working;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Token comes from the email link as ?token=...
+        var uri = new Uri(Nav.Uri);
+        var token = System.Web.HttpUtility.ParseQueryString(uri.Query).Get("token");
+        if (string.IsNullOrWhiteSpace(token)) { _state = State.Failed; _error = L["EmailVerifyMissingToken"]; return; }
+
+        try
+        {
+            var resp = await Http.GetAsync($"api/auth/verify-email?token={Uri.EscapeDataString(token)}");
+            if (resp.IsSuccessStatusCode) { _state = State.Done; return; }
+
+            var raw = await resp.Content.ReadAsStringAsync();
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(raw);
+                if (doc.RootElement.TryGetProperty("error", out var e) && e.ValueKind == System.Text.Json.JsonValueKind.String)
+                    _error = e.GetString();
+            }
+            catch { _error = raw; }
+            _state = State.Failed;
+        }
+        catch (Exception ex)
+        {
+            _state = State.Failed; _error = ex.Message;
+        }
+    }
+}

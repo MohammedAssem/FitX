@@ -1,0 +1,103 @@
+@page "/trainee/progress"
+@attribute [Authorize(Roles = "Trainee")]
+@inject ProgressClient ProgressApi
+@inject AuthService AuthSvc
+@inject ToastService Toasts
+@inject IStringLocalizer<SharedResources> L
+
+<div class="page">
+    <header class="page-head">
+        <h1 class="page-title">@L["Progress"]</h1>
+    </header>
+
+    <section class="glass-card weight-tracker">
+        <p class="label-caps">@L["WeightTracker"]</p>
+        <div class="weight-row">
+            <h2 class="display">@(_latestWeight?.ToString("F1") ?? "—") <span class="unit">kg</span></h2>
+            @if (_delta.HasValue)
+            {
+                <div class="delta @(_delta < 0 ? "down" : "up")">
+                    @($"{_delta:+0.0;-0.0;0.0}")kg
+                    <p class="muted small">@L["Last30Days"]</p>
+                </div>
+            }
+        </div>
+        <div class="chart-placeholder">
+            <Icon Name="show_chart" />
+            <p class="muted small">@L["Loading"]</p>
+        </div>
+    </section>
+
+    <section class="glass-card">
+        <div class="section-head">
+            <h3>@L["Measurements"]</h3>
+        </div>
+        <div class="measure-list">
+            @if (_latest != null)
+            {
+                @if (_latest.Chest.HasValue)
+                {
+                    <div class="measure-row">
+                        <span><Icon Name="straighten" /> @L["Chest"]</span>
+                        <span class="value">@_latest.Chest <small>cm</small></span>
+                    </div>
+                }
+                @if (_latest.Waist.HasValue)
+                {
+                    <div class="measure-row">
+                        <span><Icon Name="straighten" /> @L["Waist"]</span>
+                        <span class="value">@_latest.Waist <small>cm</small></span>
+                    </div>
+                }
+                @if (_latest.Arm.HasValue)
+                {
+                    <div class="measure-row">
+                        <span><Icon Name="straighten" /> @L["Arm"]</span>
+                        <span class="value">@_latest.Arm <small>cm</small></span>
+                    </div>
+                }
+                @if (_latest.BodyFatPercentage.HasValue)
+                {
+                    <div class="measure-row">
+                        <span><Icon Name="scale" /> @L["BodyFat"]</span>
+                        <span class="value">@_latest.BodyFatPercentage <small>%</small></span>
+                    </div>
+                }
+            }
+            else
+            {
+                <p class="muted">@L["NoMessages"]</p>
+            }
+        </div>
+    </section>
+
+    <button class="btn btn-primary full" @onclick="LogProgress">@L["LogProgress"]</button>
+</div>
+
+@code {
+    private List<ProgressLogModel>? _entries;
+    private ProgressLogModel? _latest;
+    private decimal? _latestWeight;
+    private decimal? _delta;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = await AuthSvc.GetCurrentUserAsync();
+        if (user?.TraineeId == null) return;
+
+        try
+        {
+            _entries = await ProgressApi.GetForTraineeAsync(user.TraineeId.Value);
+            _latest = _entries?.FirstOrDefault();
+            _latestWeight = _latest?.Weight;
+            if (_entries?.Count >= 2)
+                _delta = _entries[0].Weight - _entries[1].Weight;
+        }
+        catch (Exception ex)
+        {
+            Toasts.Error(ex.Message);
+        }
+    }
+
+    private void LogProgress() => Toasts.Info(L["ComingSoon"]);
+}

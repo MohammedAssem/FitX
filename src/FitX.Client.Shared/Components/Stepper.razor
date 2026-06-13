@@ -1,0 +1,81 @@
+@*
+    Horizontal progress stepper. Renders numbered/iconed circles connected by a
+    progress line that fills as the user advances. Pure visual component — the
+    parent owns the CurrentStep state and chooses what to render below.
+
+    Usage:
+        <Stepper Steps="@_steps" Current="_step" />
+
+        private List<StepperItem> _steps = new()
+        {
+            new("Account", "person"),
+            new("Personal", "monitor_weight"),
+            new("Goals", "flag")
+        };
+*@
+@if (Steps is { Count: > 0 })
+{
+    <ol class="stepper" role="list">
+        @for (int i = 0; i < Steps.Count; i++)
+        {
+            var idx = i;
+            var stepNum = idx + 1;
+            var state = idx < Current ? "done"
+                      : idx == Current ? "current"
+                      : "pending";
+            var clickable = Clickable && idx <= MaxReached;
+            <li class="step @state @(clickable ? "clickable" : "")"
+                role="listitem"
+                aria-current="@(idx == Current ? "step" : null)"
+                @onclick="() => OnDotClick(idx)">
+                <div class="step-circle">
+                    @if (state == "done")
+                    {
+                        <Icon Name="check" />
+                    }
+                    else if (!string.IsNullOrEmpty(Steps[idx].Icon))
+                    {
+                        <Icon Name="@Steps[idx].Icon" />
+                    }
+                    else
+                    {
+                        <span class="step-num">@stepNum</span>
+                    }
+                </div>
+                <div class="step-meta">
+                    <span class="step-title">@Steps[idx].Title</span>
+                    @if (!string.IsNullOrEmpty(Steps[idx].Sub))
+                    {
+                        <span class="step-sub">@Steps[idx].Sub</span>
+                    }
+                </div>
+                @if (idx < Steps.Count - 1)
+                {
+                    <span class="step-line @(idx < Current ? "filled" : "")"></span>
+                }
+            </li>
+        }
+    </ol>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<StepperItem> Steps { get; set; } = new List<StepperItem>();
+    [Parameter] public int Current { get; set; }
+
+    /// <summary>
+    /// Highest step the user has already reached. Earlier dots up to and
+    /// including this index become clickable when <see cref="Clickable"/> is true.
+    /// Defaults to <see cref="Current"/>.
+    /// </summary>
+    [Parameter] public int? MaxReachedOverride { get; set; }
+    private int MaxReached => MaxReachedOverride ?? Current;
+
+    [Parameter] public bool Clickable { get; set; } = true;
+    [Parameter] public EventCallback<int> OnStepClick { get; set; }
+
+    private async Task OnDotClick(int index)
+    {
+        if (!Clickable || index > MaxReached) return;
+        await OnStepClick.InvokeAsync(index);
+    }
+}

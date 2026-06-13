@@ -1,0 +1,327 @@
+@page "/superadmin/gyms"
+@attribute [Authorize(Roles = "SuperAdmin")]
+@inject GymClient GymsApi
+@inject UploadClient UploadApi
+@inject ToastService Toasts
+
+<div class="page">
+    <header class="page-head">
+        <h1 class="page-title">Gyms Management</h1>
+        <button class="btn btn-primary" @onclick="OpenCreate">
+            <Icon Name="add" /> NEW GYM
+        </button>
+    </header>
+
+    @if (_loading) { <p class="muted">Loading…</p> }
+    else if (_gyms is { Count: > 0 })
+    {
+        <div class="gym-grid">
+            @foreach (var g in _gyms)
+            {
+                <div class="gym-card glass-card">
+                    <div class="gym-head">
+                        @if (!string.IsNullOrEmpty(g.LogoUrl))
+                        {
+                            <img src="@g.LogoUrl" alt="@g.Name" class="gym-logo-mini" />
+                        }
+                        else
+                        {
+                            <Icon Name="fitness_center" />
+                        }
+                        <h3>@g.Name</h3>
+                        <span class="status-pill @(g.IsActive ? "active" : "inactive")">
+                            @(g.IsActive ? "ACTIVE" : "INACTIVE")
+                        </span>
+                    </div>
+                    <p class="muted small">@g.Slug @(string.IsNullOrEmpty(g.PhoneNumber) ? "" : "· " + g.PhoneNumber)</p>
+                    <div class="gym-stats">
+                        <div><p class="label-caps muted">USERS</p><p class="value">@g.TotalUsers</p></div>
+                        <div><p class="label-caps muted">SUBS</p><p class="value">@g.ActiveSubscriptions</p></div>
+                    </div>
+                    <div class="user-actions">
+                        <button class="btn btn-outline small" @onclick="() => OpenEdit(g)">
+                            <Icon Name="edit" /> Edit
+                        </button>
+                        <button class="btn btn-ghost small" @onclick="() => ConfirmDelete(g)">
+                            <Icon Name="delete" /> Delete
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else { <p class="muted">No gyms yet.</p> }
+</div>
+
+<Modal IsOpen="_modalOpen" Title="@(_editingId.HasValue ? "Edit Gym" : "New Gym")" IsOpenChanged="(v) => _modalOpen = v">
+    <ChildContent>
+        <EditForm Model="_form" OnValidSubmit="Save" id="gymForm">
+            <DataAnnotationsValidator />
+
+            <div class="grid-2">
+                <div>
+                    <label class="field-label">NAME *</label>
+                    <div class="field-input"><InputText @bind-Value="_form.Name" placeholder="Oxygen Gym" /></div>
+                </div>
+                <div>
+                    <label class="field-label">SLUG *</label>
+                    <div class="field-input"><InputText @bind-Value="_form.Slug" placeholder="oxygen" /></div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div>
+                    <label class="field-label">PHONE NUMBER</label>
+                    <div class="field-input">
+                        <Icon Name="call" />
+                        <InputText @bind-Value="_form.PhoneNumber" placeholder="+20 …" />
+                    </div>
+                </div>
+                <div>
+                    <label class="field-label">ADDRESS</label>
+                    <div class="field-input">
+                        <Icon Name="location_on" />
+                        <InputText @bind-Value="_form.Address" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div>
+                    <label class="field-label">START DATE</label>
+                    <div class="field-input">
+                        <Icon Name="event" />
+                        <InputDate @bind-Value="_form.StartDate" />
+                    </div>
+                </div>
+                <div>
+                    <label class="field-label">END DATE</label>
+                    <div class="field-input">
+                        <Icon Name="event_available" />
+                        <InputDate @bind-Value="_form.EndDate" />
+                    </div>
+                </div>
+            </div>
+            @if (_dateError != null)
+            {
+                <p class="auth-error">@_dateError</p>
+            }
+
+            @if (_editingId.HasValue)
+            {
+                <label class="field-label">STATUS</label>
+                <div class="field-input plain">
+                    <label class="toggle-row">
+                        <InputCheckbox @bind-Value="_form.IsActive" /> <span>Active</span>
+                    </label>
+                </div>
+            }
+
+            <label class="field-label">LOGO</label>
+            <div class="logo-upload">
+                <div class="logo-preview">
+                    @if (!string.IsNullOrEmpty(_form.LogoUrl))
+                    {
+                        <img src="@_form.LogoUrl" alt="logo" />
+                    }
+                    else
+                    {
+                        <Icon Name="fitness_center" />
+                    }
+                </div>
+                <div class="logo-actions">
+                    <InputFile OnChange="OnLogoSelected" accept="image/*" id="gym-logo-file" class="hidden-file" />
+                    <label for="gym-logo-file" class="btn btn-outline small">
+                        <Icon Name="upload" />
+                        @(_uploading ? "Uploading…" : "Choose Image")
+                    </label>
+                    @if (!string.IsNullOrEmpty(_form.LogoUrl))
+                    {
+                        <button type="button" class="btn btn-ghost small" @onclick="ClearLogo">Remove</button>
+                    }
+                    <p class="muted small">PNG/JPG/WEBP/SVG, max 5 MB</p>
+                </div>
+            </div>
+        </EditForm>
+    </ChildContent>
+    <Footer>
+        <button class="btn btn-outline" @onclick="() => _modalOpen = false">Cancel</button>
+        <button class="btn btn-primary" type="submit" form="gymForm" disabled="@_saving">
+            @(_saving ? "Saving…" : (_editingId.HasValue ? "Save Changes" : "Create"))
+        </button>
+    </Footer>
+</Modal>
+
+<Modal IsOpen="_deleteModalOpen" Title="Delete Gym" IsOpenChanged="(v) => _deleteModalOpen = v">
+    <ChildContent>
+        @if (_pendingDelete != null)
+        {
+            <p>Permanently delete <strong>@_pendingDelete.Name</strong>?</p>
+            <p class="muted small">This action cannot be undone. Gyms with active users or subscriptions cannot be deleted — deactivate them instead.</p>
+        }
+    </ChildContent>
+    <Footer>
+        <button class="btn btn-outline" @onclick="() => _deleteModalOpen = false">Cancel</button>
+        <button class="btn btn-primary" @onclick="ExecuteDelete" disabled="@_deleting">
+            <Icon Name="delete" />
+            @(_deleting ? "Deleting…" : "Delete")
+        </button>
+    </Footer>
+</Modal>
+
+@code {
+    private bool _loading = true;
+    private bool _modalOpen;
+    private bool _deleteModalOpen;
+    private bool _saving;
+    private bool _deleting;
+    private bool _uploading;
+    private long? _editingId;
+    private List<GymModel>? _gyms;
+    private GymForm _form = new();
+    private GymModel? _pendingDelete;
+    private string? _dateError;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try { _gyms = (await GymsApi.GetAllAsync(pageSize: 100))?.Items; }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+        _loading = false;
+    }
+
+    private void OpenCreate()
+    {
+        _editingId = null;
+        _form = new GymForm
+        {
+            StartDate = DateTime.Today,
+            EndDate = DateTime.Today.AddYears(1),
+            IsActive = true
+        };
+        _dateError = null;
+        _modalOpen = true;
+    }
+
+    private void OpenEdit(GymModel g)
+    {
+        _editingId = g.Id;
+        _form = new GymForm
+        {
+            Name = g.Name,
+            Slug = g.Slug,
+            PhoneNumber = g.PhoneNumber,
+            Address = g.Address,
+            LogoUrl = g.LogoUrl,
+            IsActive = g.IsActive,
+            StartDate = null,
+            EndDate = null
+        };
+        _dateError = null;
+        _modalOpen = true;
+    }
+
+    private void ConfirmDelete(GymModel g)
+    {
+        _pendingDelete = g;
+        _deleteModalOpen = true;
+    }
+
+    private async Task ExecuteDelete()
+    {
+        if (_pendingDelete == null) return;
+        _deleting = true;
+        try
+        {
+            await GymsApi.DeleteAsync(_pendingDelete.Id);
+            Toasts.Success($"Deleted \"{_pendingDelete.Name}\"");
+            _deleteModalOpen = false;
+            _pendingDelete = null;
+            await LoadAsync();
+        }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+        _deleting = false;
+    }
+
+    private async Task OnLogoSelected(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        if (file == null) return;
+        if (file.Size > 5 * 1024 * 1024) { Toasts.Error("File too large (max 5 MB)"); return; }
+
+        _uploading = true;
+        try
+        {
+            await using var stream = file.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024);
+            var url = await UploadApi.UploadImageAsync(stream, file.Name, folder: "gyms");
+            _form.LogoUrl = url;
+            Toasts.Success("Logo uploaded");
+        }
+        catch (Exception ex) { Toasts.Error("Upload failed: " + ex.Message); }
+        _uploading = false;
+    }
+
+    private void ClearLogo() => _form.LogoUrl = null;
+
+    private async Task Save()
+    {
+        _dateError = null;
+        if (_form.StartDate.HasValue && _form.EndDate.HasValue && _form.EndDate < _form.StartDate)
+        {
+            _dateError = "End date must be on or after start date.";
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            if (_editingId.HasValue)
+            {
+                await GymsApi.UpdateAsync(_editingId.Value, new
+                {
+                    _form.Name,
+                    _form.Slug,
+                    _form.PhoneNumber,
+                    _form.Address,
+                    _form.LogoUrl,
+                    _form.IsActive,
+                    StartDate = _form.StartDate,
+                    EndDate = _form.EndDate
+                });
+                Toasts.Success("Gym updated");
+            }
+            else
+            {
+                await GymsApi.CreateAsync(new
+                {
+                    _form.Name,
+                    _form.Slug,
+                    _form.PhoneNumber,
+                    _form.Address,
+                    _form.LogoUrl,
+                    StartDate = _form.StartDate,
+                    EndDate = _form.EndDate
+                });
+                Toasts.Success($"Gym \"{_form.Name}\" created");
+            }
+            _modalOpen = false;
+            await LoadAsync();
+        }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+        _saving = false;
+    }
+
+    private class GymForm
+    {
+        [System.ComponentModel.DataAnnotations.Required] public string Name { get; set; } = "";
+        [System.ComponentModel.DataAnnotations.Required] public string Slug { get; set; } = "";
+        public string? PhoneNumber { get; set; }
+        public string? Address { get; set; }
+        public string? LogoUrl { get; set; }
+        public bool IsActive { get; set; } = true;
+        public DateTime? StartDate { get; set; }
+        public DateTime? EndDate { get; set; }
+    }
+}

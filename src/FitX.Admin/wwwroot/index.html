@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" class="dark" translate="no">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="google" content="notranslate" />
+    <title>FitX Admin — Operations Console</title>
+    <base href="/" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23150909'/%3E%3Ctext x='50%25' y='58%25' text-anchor='middle' font-family='Inter,sans-serif' font-weight='800' font-size='30' fill='%23bb152c'%3EFX%3C/text%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;800&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link href="_content/FitX.Client.Shared/css/app.css" rel="stylesheet" />
+
+    <!-- PWA -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#150909" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="FitX Admin" />
+    <link rel="apple-touch-icon" href="_content/FitX.Client.Shared/icons/icon-192.svg" />
+</head>
+<body class="notranslate" translate="no">
+    <div id="app">
+        <div class="app-loader">
+            <div class="loader-pulse"></div>
+            <p>Loading FitX Admin…</p>
+        </div>
+    </div>
+
+    <div id="fitx-update-banner" class="pwa-update-banner" hidden role="status">
+        <span class="material-symbols-outlined">system_update</span>
+        <span>A new version of FitX Admin is ready.</span>
+        <button type="button" onclick="window.fitxApplyUpdate && window.fitxApplyUpdate()">Refresh</button>
+    </div>
+
+    <div id="blazor-error-ui">
+        An unhandled error has occurred.
+        <a href="" class="reload">Reload</a>
+        <a class="dismiss">🗙</a>
+    </div>
+
+    <script src="_framework/blazor.webassembly.js"></script>
+    <script src="_content/FitX.Client.Shared/js/pwa.js" defer></script>
+</body>
+</html>

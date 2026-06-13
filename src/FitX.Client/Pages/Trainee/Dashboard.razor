@@ -1,0 +1,52 @@
+@page "/trainee/dashboard"
+@attribute [Authorize(Roles = "Trainee")]
+@inject AuthService AuthSvc
+@inject IStringLocalizer<SharedResources> L
+
+<div class="page page-dashboard">
+    <section class="hero glass-card">
+        <div class="hero-tag">
+            <span class="dot"></span>
+            <span class="label-caps">@L["ActiveProgram"]</span>
+        </div>
+        <h1 class="hero-title">@L["HypertrophyA"]</h1>
+        <p class="hero-meta">@string.Format(L["HeroMeta"], 6, 75, L["High"])</p>
+        <a href="trainee/workout" class="btn btn-primary glow">
+            @L["StartWorkout"]
+            <Icon Name="play_arrow" />
+        </a>
+        <Icon Name="fitness_center" Class="hero-bg" />
+    </section>
+
+    <section class="goal-card glass-card">
+        <div class="goal-head">
+            <div>
+                <h3>@L["DailyGoal"]</h3>
+                <p class="muted">@L["WelcomeBackSub"]</p>
+            </div>
+            <div class="goal-percent">82%</div>
+        </div>
+        <ProgressBar Percent="82" />
+    </section>
+
+    <section class="stats-grid">
+        <DashboardCard Icon="scale" Label="@L["CurrentWeight"]" Value="84.5" Unit="kg" />
+        <DashboardCard Icon="local_fire_department" Label="@L["CaloriesBurned"]" Value="1,240" Unit="@L["Kcal"]" />
+        <DashboardCard Icon="timer" Label="@L["ActiveMinutes"]" Value="480" Unit="min" />
+        <DashboardCard Icon="calendar_month" Label="@L["Attendance"]" Value="92" Unit="%" />
+    </section>
+
+    <section class="upcoming glass-card teal-accent">
+        <div class="up-icon"><Icon Name="event_note" /></div>
+        <div>
+            <p class="label-caps teal">@L["UpcomingSession"]</p>
+            <p class="up-title">Personal Coaching with Coach Sarah</p>
+            <p class="muted">Tomorrow at 09:00 AM</p>
+        </div>
+    </section>
+</div>
+
+@code {
+    private UserInfo? _user;
+    protected override async Task OnInitializedAsync() => _user = await AuthSvc.GetCurrentUserAsync();
+}

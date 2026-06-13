@@ -1,0 +1,59 @@
+@implements IDisposable
+@inject ToastService Toasts
+
+<div class="toast-stack">
+    @foreach (var t in _items)
+    {
+        <div class="toast toast-@t.Level.ToString().ToLower()" @key="t.Id">
+            <Icon Name="@IconFor(t.Level)" />
+            <span class="toast-text">@t.Message</span>
+            <button class="icon-btn" @onclick="() => Remove(t.Id)">
+                <Icon Name="close" />
+            </button>
+        </div>
+    }
+</div>
+
+@code {
+    private readonly List<ToastMessage> _items = new();
+
+    protected override void OnInitialized()
+    {
+        Toasts.OnShow += Show;
+        Toasts.OnDismiss += Remove;
+    }
+
+    private void Show(ToastMessage msg)
+    {
+        _items.Add(msg);
+        InvokeAsync(StateHasChanged);
+        _ = Task.Delay(msg.DurationMs).ContinueWith(_ =>
+        {
+            Remove(msg.Id);
+        });
+    }
+
+    private void Remove(Guid id)
+    {
+        var item = _items.FirstOrDefault(x => x.Id == id);
+        if (item != null)
+        {
+            _items.Remove(item);
+            InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private static string IconFor(ToastLevel level) => level switch
+    {
+        ToastLevel.Success => "check_circle",
+        ToastLevel.Warning => "warning",
+        ToastLevel.Error => "error",
+        _ => "info"
+    };
+
+    public void Dispose()
+    {
+        Toasts.OnShow -= Show;
+        Toasts.OnDismiss -= Remove;
+    }
+}

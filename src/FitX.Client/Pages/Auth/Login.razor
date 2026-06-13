@@ -1,0 +1,87 @@
+@page "/login"
+@layout EmptyLayout
+@using Microsoft.Extensions.Localization
+@using FitX.Client.Resources
+@inject AuthService AuthSvc
+@inject NavigationManager Nav
+@inject ToastService Toasts
+@inject IStringLocalizer<SharedResources> L
+
+<section class="auth-page">
+    <div class="auth-language-strip">
+        <LanguageSwitcher />
+    </div>
+    <div class="auth-card glass-card">
+        <div class="auth-brand">
+            <h1 class="logo">@L["AppName"]</h1>
+            <p class="tagline">@L["Tagline"]</p>
+        </div>
+        <h2 class="auth-title">@L["WelcomeBack"]</h2>
+        <p class="auth-sub">@L["WelcomeBackSub"]</p>
+
+        <EditForm Model="_model" OnValidSubmit="HandleLogin" class="auth-form">
+            <DataAnnotationsValidator />
+
+            <label class="field-label">@L["EmailOrPhone"]</label>
+            <div class="field-input">
+                <Icon Name="person" />
+                <InputText @bind-Value="_model.EmailOrPhone" placeholder="Email Or Phone" />
+            </div>
+
+            <label class="field-label">@L["Password"]</label>
+            <div class="field-input">
+                <Icon Name="lock" />
+                <InputText type="password" @bind-Value="_model.Password" placeholder="••••••••••" />
+            </div>
+
+            <div class="auth-meta">
+                <a href="forgot-password" class="link">@L["ForgotPassword"]</a>
+            </div>
+
+            @if (!string.IsNullOrEmpty(_error))
+            {
+                <div class="auth-error">@_error</div>
+            }
+
+            <button type="submit" class="btn btn-primary full" disabled="@_loading">
+                @(_loading ? L["Loading"] : L["Login"])
+            </button>
+
+            <div class="auth-divider"><span>—</span></div>
+
+            <p class="auth-foot">
+                @L["DontHaveAccount"] <a href="register" class="link strong">@L["Register"]</a>
+            </p>
+            <p class="auth-foot small">
+                <a href="contact" class="link">@L["ContactUs"]</a>
+            </p>
+        </EditForm>
+    </div>
+    <p class="auth-motto">@L["Motto"]</p>
+</section>
+
+@code {
+    private LoginRequest _model = new();
+    private bool _loading;
+    private string? _error;
+
+    [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+
+    private async Task HandleLogin()
+    {
+        _loading = true;
+        _error = null;
+        var (ok, error) = await AuthSvc.LoginAsync(_model);
+        _loading = false;
+
+        if (!ok)
+        {
+            _error = error ?? L["LoginFailed"];
+            Toasts.Error(_error);
+            return;
+        }
+
+        Toasts.Success(L["WelcomeBack"]);
+        Nav.NavigateTo(string.IsNullOrWhiteSpace(ReturnUrl) ? "/" : ReturnUrl, true);
+    }
+}

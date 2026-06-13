@@ -1,0 +1,314 @@
+@page "/coach/workout-days"
+@page "/admin/workout-days"
+@page "/superadmin/workout-days"
+@attribute [Authorize(Roles = "Coach,Admin,SuperAdmin")]
+@inject WorkoutClient WorkoutsApi
+@inject ToastService Toasts
+@inject IStringLocalizer<SharedResources> L
+
+<div class="page">
+    <header class="page-head">
+        <div>
+            <h1 class="page-title">Workout Days</h1>
+            <p class="muted">Days inside workout plans (Chest Day, Leg Day, …).</p>
+        </div>
+        <button class="btn btn-primary" @onclick="OpenCreate">
+            <Icon Name="add" /> NEW DAY
+        </button>
+    </header>
+
+    <div class="grid-2">
+        <div class="search-row glass-card">
+            <Icon Name="search" />
+            <input type="text" placeholder="@L["Search"] (day name / plan title)…"
+                   @bind="_search" @bind:event="oninput" @onkeyup="OnSearchKeyUp" />
+            @if (!string.IsNullOrEmpty(_search))
+            {
+                <button class="icon-btn" @onclick="ClearSearch"><Icon Name="close" /></button>
+            }
+        </div>
+        <div class="search-row glass-card">
+            <Icon Name="filter_alt" />
+            <select @bind="_planFilter" @bind:after="ReloadOnFilter">
+                <option value="0">All workout plans</option>
+                @if (_plans != null)
+                {
+                    @foreach (var p in _plans)
+                    {
+                        <option value="@p.Id">@p.Title</option>
+                    }
+                }
+            </select>
+        </div>
+    </div>
+
+    @if (_loading)
+    {
+        <div class="glass-card" style="padding:var(--space-md);"><SkeletonRow Count="6" /></div>
+    }
+    else if (_items is { Count: > 0 })
+    {
+        <div class="day-list">
+            @foreach (var d in _items)
+            {
+                <div class="day-row glass-card">
+                    <div class="day-order">#@d.SortOrder</div>
+                    <div class="day-meta">
+                        <p class="day-name">@d.DayName</p>
+                        <p class="muted small">
+                            @(d.PlanTitle ?? $"Plan #{d.WorkoutPlanId}")
+                            @if (!string.IsNullOrEmpty(d.GymName))
+                            {
+                                <span> · @d.GymName</span>
+                            }
+                        </p>
+                    </div>
+                    <div class="day-stats">
+                        <span class="status-pill @(d.ExerciseCount > 0 ? "active" : "inactive")">
+                            @d.ExerciseCount exercise@(d.ExerciseCount == 1 ? "" : "s")
+                        </span>
+                    </div>
+                    <div class="day-actions">
+                        <button class="btn btn-outline small" @onclick="() => OpenEdit(d)">
+                            <Icon Name="edit" /> Edit
+                        </button>
+                        <button class="btn btn-ghost small" @onclick="() => ConfirmDelete(d)">
+                            <Icon Name="delete" /> Delete
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="pager">
+            <button class="btn btn-outline small" @onclick="PrevPage" disabled="@(_page <= 1)">‹ Prev</button>
+            <span class="muted small">Page @_page of @_totalPages · @_totalCount</span>
+            <button class="btn btn-outline small" @onclick="NextPage" disabled="@(_page >= _totalPages)">Next ›</button>
+        </div>
+    }
+    else
+    {
+        <p class="muted">No workout days match the current filter.</p>
+    }
+</div>
+
+<Modal IsOpen="_modalOpen" Title="@(_editingId.HasValue ? "Edit Day" : "New Day")" IsOpenChanged="(v) => _modalOpen = v">
+    <ChildContent>
+        <EditForm Model="_form" OnValidSubmit="Save" id="dayForm">
+            <DataAnnotationsValidator />
+
+            <label class="field-label">WORKOUT PLAN *</label>
+            <div class="field-input">
+                <Icon Name="fitness_center" />
+                <select @bind="_form.WorkoutPlanId">
+                    <option value="0">Select a plan…</option>
+                    @if (_plans != null)
+                    {
+                        @foreach (var p in _plans)
+                        {
+                            <option value="@p.Id">@p.Title</option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <label class="field-label">DAY NAME *</label>
+            <div class="field-input">
+                <Icon Name="today" />
+                <InputText @bind-Value="_form.DayName" placeholder="Chest Day" />
+            </div>
+
+            <label class="field-label">SORT ORDER</label>
+            <div class="field-input">
+                <Icon Name="sort" />
+                <InputNumber @bind-Value="_form.SortOrder" />
+            </div>
+
+            @if (!string.IsNullOrEmpty(_formError))
+            {
+                <p class="auth-error">@_formError</p>
+            }
+        </EditForm>
+    </ChildContent>
+    <Footer>
+        <button class="btn btn-outline" @onclick="() => _modalOpen = false">@L["Cancel"]</button>
+        <button class="btn btn-primary" type="submit" form="dayForm" disabled="@_saving">
+            @(_saving ? L["Loading"] : (_editingId.HasValue ? "Save Changes" : "Create"))
+        </button>
+    </Footer>
+</Modal>
+
+<Modal IsOpen="_deleteModalOpen" Title="@L["Delete"]" IsOpenChanged="(v) => _deleteModalOpen = v">
+    <ChildContent>
+        @if (_pendingDelete != null)
+        {
+            <p>Permanently delete day <strong>@_pendingDelete.DayName</strong>?</p>
+            <p class="muted small">From plan: @(_pendingDelete.PlanTitle ?? $"#{_pendingDelete.WorkoutPlanId}")</p>
+            <p class="muted small">If this day has exercises attached the delete will be refused — remove the exercises first.</p>
+        }
+    </ChildContent>
+    <Footer>
+        <button class="btn btn-outline" @onclick="() => _deleteModalOpen = false">@L["Cancel"]</button>
+        <button class="btn btn-primary" @onclick="ExecuteDelete" disabled="@_deleting">
+            <Icon Name="delete" />
+            @(_deleting ? L["Loading"] : L["Delete"])
+        </button>
+    </Footer>
+</Modal>
+
+@code {
+    private bool _loading = true;
+    private bool _modalOpen;
+    private bool _deleteModalOpen;
+    private bool _saving;
+    private bool _deleting;
+
+    private List<WorkoutDayListItemModel>? _items;
+    private List<WorkoutPlanModel>? _plans;
+    private WorkoutDayListItemModel? _pendingDelete;
+    private long? _editingId;
+
+    private DayForm _form = new();
+    private string? _formError;
+
+    private int _page = 1;
+    private const int PageSize = 20;
+    private int _totalCount;
+    private int _totalPages = 1;
+    private string _search = "";
+    private long _planFilter; // 0 = all
+    private CancellationTokenSource? _searchCts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPlansAsync();
+        await LoadAsync();
+    }
+
+    private async Task LoadPlansAsync()
+    {
+        try
+        {
+            var page = await WorkoutsApi.GetAllAsync(pageSize: 200);
+            _plans = page?.Items ?? new();
+        }
+        catch (Exception ex) { Toasts.Error("Could not load plans: " + ex.Message); }
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            var page = await WorkoutsApi.GetDaysAsync(
+                page: _page, pageSize: PageSize,
+                search: string.IsNullOrWhiteSpace(_search) ? null : _search,
+                planId: _planFilter == 0 ? null : _planFilter);
+            _items = page?.Items ?? new();
+            _totalCount = page?.TotalCount ?? 0;
+            _totalPages = Math.Max(1, page?.TotalPages ?? 1);
+        }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+        _loading = false;
+    }
+
+    private async Task OnSearchKeyUp(KeyboardEventArgs e)
+    {
+        _searchCts?.Cancel();
+        _searchCts = new CancellationTokenSource();
+        var ct = _searchCts.Token;
+        try
+        {
+            await Task.Delay(300, ct);
+            if (!ct.IsCancellationRequested) { _page = 1; await LoadAsync(); }
+        }
+        catch (TaskCanceledException) { }
+    }
+
+    private async Task ClearSearch() { _search = ""; _page = 1; await LoadAsync(); }
+    private async Task ReloadOnFilter() { _page = 1; await LoadAsync(); }
+    private async Task PrevPage() { if (_page > 1) { _page--; await LoadAsync(); } }
+    private async Task NextPage() { if (_page < _totalPages) { _page++; await LoadAsync(); } }
+
+    private void OpenCreate()
+    {
+        _editingId = null;
+        _form = new DayForm
+        {
+            WorkoutPlanId = _planFilter == 0 ? 0 : _planFilter,
+            SortOrder = (_items?.Where(d => d.WorkoutPlanId == _planFilter).Select(d => d.SortOrder).DefaultIfEmpty(0).Max() ?? 0) + 1
+        };
+        _formError = null;
+        _modalOpen = true;
+    }
+
+    private void OpenEdit(WorkoutDayListItemModel d)
+    {
+        _editingId = d.Id;
+        _form = new DayForm
+        {
+            WorkoutPlanId = d.WorkoutPlanId,
+            DayName = d.DayName,
+            SortOrder = d.SortOrder
+        };
+        _formError = null;
+        _modalOpen = true;
+    }
+
+    private async Task Save()
+    {
+        _formError = null;
+        if (_form.WorkoutPlanId <= 0) { _formError = "Please select a workout plan."; return; }
+        if (string.IsNullOrWhiteSpace(_form.DayName)) { _formError = "Day name is required."; return; }
+
+        _saving = true;
+        try
+        {
+            var dto = new { _form.WorkoutPlanId, _form.DayName, _form.SortOrder };
+            if (_editingId.HasValue)
+            {
+                await WorkoutsApi.UpdateDayAsync(_editingId.Value, dto);
+                Toasts.Success("Day updated");
+            }
+            else
+            {
+                await WorkoutsApi.CreateDayAsync(dto);
+                Toasts.Success("Day created");
+            }
+            _modalOpen = false;
+            await LoadAsync();
+        }
+        catch (Exception ex) { _formError = ex.Message; }
+        _saving = false;
+    }
+
+    private void ConfirmDelete(WorkoutDayListItemModel d)
+    {
+        _pendingDelete = d;
+        _deleteModalOpen = true;
+    }
+
+    private async Task ExecuteDelete()
+    {
+        if (_pendingDelete == null) return;
+        _deleting = true;
+        try
+        {
+            await WorkoutsApi.DeleteDayAsync(_pendingDelete.Id);
+            Toasts.Success("Day deleted");
+            _deleteModalOpen = false;
+            _pendingDelete = null;
+            await LoadAsync();
+        }
+        catch (Exception ex) { Toasts.Error(ex.Message); }
+        _deleting = false;
+    }
+
+    private class DayForm
+    {
+        public long WorkoutPlanId { get; set; }
+        [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.MaxLength(100)]
+        public string DayName { get; set; } = "";
+        public int SortOrder { get; set; }
+    }
+}
