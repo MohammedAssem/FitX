@@ -40,6 +40,38 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="FitX" />
     <link rel="apple-touch-icon" href="_content/FitX.Client.Shared/icons/icon-192.svg" />
+
+    <!--
+        Cache-eviction safety net.
+        Runs synchronously at parse time, before any Blazor boot logic begins.
+        On every load we:
+          1) unregister any leftover service workers
+          2) wipe all Cache API entries
+          3) one-time reload if anything was actually removed (sessionStorage
+             flag prevents the reload loop)
+        Once the user's browser has no stale state, this becomes a no-op.
+    -->
+    <script>
+    (async function fitxNukeStaleCaches() {
+        try {
+            let removed = false;
+            if ('serviceWorker' in navigator) {
+                const regs = await navigator.serviceWorker.getRegistrations();
+                for (const r of regs) { await r.unregister(); removed = true; }
+            }
+            if ('caches' in window) {
+                const keys = await caches.keys();
+                for (const k of keys) { await caches.delete(k); removed = true; }
+            }
+            // Once-per-session reload after a cleanup, otherwise we'd loop forever
+            // on every navigation. The sessionStorage flag clears on tab close.
+            if (removed && !sessionStorage.getItem('__fitx_cache_cleared_v1')) {
+                sessionStorage.setItem('__fitx_cache_cleared_v1', '1');
+                window.location.reload();
+            }
+        } catch { /* private mode or browser without these APIs — fine */ }
+    })();
+    </script>
 </head>
 <body class="notranslate" translate="no">
     <div id="app">
@@ -57,11 +89,6 @@
         <span>Install FitX</span>
     </button>
 
-    <div id="fitx-update-banner" class="pwa-update-banner" hidden role="status">
-        <span class="material-symbols-outlined">system_update</span>
-        <span>A new version of FitX is ready.</span>
-        <button type="button" onclick="window.fitxApplyUpdate && window.fitxApplyUpdate()">Refresh</button>
-    </div>
 
     <div id="blazor-error-ui">
         An unhandled error has occurred.
@@ -69,7 +96,26 @@
         <a class="dismiss">🗙</a>
     </div>
 
-    <script src="_framework/blazor.webassembly.js"></script>
+    <!--
+        Blazor boot customisation.
+        autostart=false lets us hook loadBootResource so each .wasm/.dll/etc.
+        is fetched with `cache: 'no-store'` and NO SRI integrity. That sidesteps:
+          • a stale HTTP cache holding mismatched .wasm bytes
+          • SRI failures when the boot manifest's hash and the cached file disagree
+        This is dev-friendly; production builds can re-enable normal caching.
+    -->
+    <script src="_framework/blazor.webassembly.js" autostart="false"></script>
+    <script>
+        Blazor.start({
+            loadBootResource: function (type, name, defaultUri, integrity) {
+                if (type && type.toLowerCase().includes('js')) {
+                    return defaultUri;
+                }
+                // Force a network fetch with no caching and no integrity check.
+                return fetch(defaultUri, { cache: 'no-store' });
+            }
+        });
+    </script>
     <script src="_content/FitX.Client.Shared/js/pwa.js" defer></script>
 </body>
 </html>

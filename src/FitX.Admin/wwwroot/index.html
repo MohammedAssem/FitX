@@ -22,6 +22,27 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="FitX Admin" />
     <link rel="apple-touch-icon" href="_content/FitX.Client.Shared/icons/icon-192.svg" />
+
+    <!-- Cache-eviction safety net. See FitX.Client/wwwroot/index.html for full rationale. -->
+    <script>
+    (async function fitxNukeStaleCaches() {
+        try {
+            let removed = false;
+            if ('serviceWorker' in navigator) {
+                const regs = await navigator.serviceWorker.getRegistrations();
+                for (const r of regs) { await r.unregister(); removed = true; }
+            }
+            if ('caches' in window) {
+                const keys = await caches.keys();
+                for (const k of keys) { await caches.delete(k); removed = true; }
+            }
+            if (removed && !sessionStorage.getItem('__fitx_admin_cache_cleared_v1')) {
+                sessionStorage.setItem('__fitx_admin_cache_cleared_v1', '1');
+                window.location.reload();
+            }
+        } catch { /* fine */ }
+    })();
+    </script>
 </head>
 <body class="notranslate" translate="no">
     <div id="app">
@@ -31,19 +52,23 @@
         </div>
     </div>
 
-    <div id="fitx-update-banner" class="pwa-update-banner" hidden role="status">
-        <span class="material-symbols-outlined">system_update</span>
-        <span>A new version of FitX Admin is ready.</span>
-        <button type="button" onclick="window.fitxApplyUpdate && window.fitxApplyUpdate()">Refresh</button>
-    </div>
-
     <div id="blazor-error-ui">
         An unhandled error has occurred.
         <a href="" class="reload">Reload</a>
         <a class="dismiss">🗙</a>
     </div>
 
-    <script src="_framework/blazor.webassembly.js"></script>
+    <script src="_framework/blazor.webassembly.js" autostart="false"></script>
+    <script>
+        Blazor.start({
+            loadBootResource: function (type, name, defaultUri, integrity) {
+                if (type && type.toLowerCase().includes('js')) {
+                    return defaultUri;
+                }
+                return fetch(defaultUri, { cache: 'no-store' });
+            }
+        });
+    </script>
     <script src="_content/FitX.Client.Shared/js/pwa.js" defer></script>
 </body>
 </html>

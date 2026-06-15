@@ -249,12 +249,30 @@ app.UseStaticFiles(new StaticFileOptions
     },
     OnPrepareResponse = ctx =>
     {
+        var name = ctx.File.Name;
+
         // Service worker file MUST always revalidate so a new deploy reaches users.
         // (The cache busting INSIDE the SW handles asset versioning.)
-        if (ctx.File.Name.Equals("service-worker.js", StringComparison.OrdinalIgnoreCase))
+        if (name.Equals("service-worker.js", StringComparison.OrdinalIgnoreCase))
         {
             ctx.Context.Response.Headers.CacheControl = "no-cache, no-store, must-revalidate";
             ctx.Context.Response.Headers["Service-Worker-Allowed"] = "/";
+        }
+
+        // Shell + boot-manifest must never be browser-cached. After the RCL split
+        // we saw the browser using a cached index.html that still referenced the
+        // pre-refactor /icons/ paths, and a cached blazor.boot.json whose hashes
+        // no longer matched the freshly-built .wasm files (causing SRI failures).
+        // The .wasm files themselves are hashed-name-immutable so the long-lived
+        // cache is correct for them.
+        if (name.Equals("index.html", StringComparison.OrdinalIgnoreCase)
+         || name.Equals("manifest.webmanifest", StringComparison.OrdinalIgnoreCase)
+         || name.Equals("blazor.boot.json", StringComparison.OrdinalIgnoreCase)
+         || name.Equals("blazor.boot.json.gz", StringComparison.OrdinalIgnoreCase))
+        {
+            ctx.Context.Response.Headers.CacheControl = "no-cache, no-store, must-revalidate";
+            ctx.Context.Response.Headers.Pragma = "no-cache";
+            ctx.Context.Response.Headers.Expires = "0";
         }
     }
 });

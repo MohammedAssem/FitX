@@ -611,28 +611,6 @@ html[dir="rtl"] select {
     .pwa-install-btn { display: none !important; }
 }
 
-.pwa-update-banner {
-    position: fixed; left: 50%; transform: translateX(-50%);
-    top: calc(env(safe-area-inset-top, 0) + 16px);
-    z-index: 9001;
-    display: inline-flex; align-items: center; gap: 10px;
-    padding: 10px 14px;
-    background: var(--surface-container);
-    color: var(--on-surface);
-    border: 1px solid var(--outline-variant);
-    border-radius: var(--radius-full);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
-    font-size: 14px;
-}
-.pwa-update-banner .material-symbols-outlined,.pwa-update-banner .icon { font-size: 18px; color: var(--primary); }
-.pwa-update-banner button {
-    background: var(--primary-container); color: #150909;
-    border: 0; border-radius: var(--radius-full);
-    padding: 6px 12px; font: inherit; font-weight: 700; font-size: 13px;
-    cursor: pointer;
-}
-.pwa-update-banner button:hover { filter: brightness(1.1); }
-
 /* ============================================================
    <Stepper> — horizontal progress wizard.
    ============================================================ */
